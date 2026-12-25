@@ -95,7 +95,7 @@ export default function MAQCanais() {
         return Object.values(projectData.config.sensores).map(s => (s as any).nome);
     }, [projectData]);
 
-    const data = React.useMemo(() => {
+    const data = React.useMemo<any[]>(() => {
         if (!liveMaqData?.canais) return [];
         return Array.isArray(liveMaqData.canais)
             ? liveMaqData.canais
@@ -283,7 +283,7 @@ export default function MAQCanais() {
             rowSelection,
             globalFilter,
         },
-        globalFilterFn: (row, columnId, filterValue) => {
+        globalFilterFn: (row, _columnId, filterValue) => {
             const safeValue = filterValue.toLowerCase();
             const id = (row.getValue("id") as string)?.toLowerCase() || "";
             const nome = (row.getValue("nome") as string)?.toLowerCase() || "";

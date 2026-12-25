@@ -163,7 +163,7 @@ export default function PDM() {
     meta: {
       updateData
     },
-    globalFilterFn: (row, columnId, filterValue) => {
+    globalFilterFn: (row, _columnId, filterValue) => {
       const safeValue = filterValue.toLowerCase();
       const id = (row.getValue("id") as string)?.toLowerCase() || "";
       const nome = (row.getValue("nome") as string)?.toLowerCase() || "";

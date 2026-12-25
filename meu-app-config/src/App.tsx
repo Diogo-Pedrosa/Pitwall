@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import Inicial from './components/pages/Inicial'; // Adicione esta linha
 
 

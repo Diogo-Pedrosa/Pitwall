@@ -33,6 +33,23 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer?.on('serial:disconnected', handler);
     return () => ipcRenderer?.removeListener('serial:disconnected', handler);
   },
+
+  // PDM ao vivo (só leitura)
+  getPdmStatus: () => ipcRenderer?.invoke('pdm:getStatus'),
+  connectPdm: (path: string) => ipcRenderer?.invoke('pdm:connect', path),
+  searchPdm: (paths: string[]) => ipcRenderer?.invoke('pdm:search', paths),
+  disconnectPdm: () => ipcRenderer?.invoke('pdm:disconnect'),
+  onPdmStatus: (callback: (status: any) => void) => {
+    const handler = (_: any, status: any) => callback(status);
+    ipcRenderer?.on('pdm:status', handler);
+    return () => ipcRenderer?.removeListener('pdm:status', handler);
+  },
+  onPdmTelemetry: (callback: (telemetry: any) => void) => {
+    const handler = (_: any, telemetry: any) => callback(telemetry);
+    ipcRenderer?.on('pdm:telemetry', handler);
+    return () => ipcRenderer?.removeListener('pdm:telemetry', handler);
+  },
+
   // Cleanup total — remove todos os listeners de serial de uma vez
   removeAllSerialListeners: () => {
     ipcRenderer?.removeAllListeners('serial:data');

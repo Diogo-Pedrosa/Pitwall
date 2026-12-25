@@ -10,10 +10,8 @@ import {
   Zap,
   ArrowRight,
   Settings,
-  Play,
   AlertTriangle,
-  CheckCircle2,
-  Clock
+  CheckCircle2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -301,7 +299,7 @@ export default function Principal() {
 
 // Helper Components
 function ActivityItem({ icon: Icon, status, text, time }: any) {
-  const statusColors = {
+  const statusColors: Record<string, string> = {
     success: "text-emerald-400",
     warning: "text-amber-400",
     error: "text-red-400",

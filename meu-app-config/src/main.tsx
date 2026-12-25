@@ -1,8 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.tsx'
 import Principal from './components/pages/Principal.tsx';
 import PDM from './components/pages/PDM.tsx';
+import PDMLive from './components/pages/PDMLive.tsx';
 import './index.css'
 import { HashRouter, Routes, Route } from 'react-router-dom'
 import { ProjectProvider } from './context/ProjectContext.tsx';
@@ -29,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route element={<Layout />}>
             <Route path="/principal" element={<Principal />} />
             <Route path="/pdm" element={<PDM />} />
+            <Route path="/pdm-live" element={<PDMLive />} />
             <Route path="/maq" element={<MAQ />} />
             <Route path="/maq-canais" element={<MAQCanais />} />
             <Route path="/outputs" element={<PDM />} /> {/* Alias PDM to outputs if users try to navigate there directly */}

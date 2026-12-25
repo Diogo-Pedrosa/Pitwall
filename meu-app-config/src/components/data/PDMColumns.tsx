@@ -37,7 +37,7 @@ export type PDMCanInput = {
 export const columns: ColumnDef<PDMOutput>[] = [
   {
     id: "select",
-    header: ({ table }) => null,
+    header: () => null,
     cell: ({ row }) => (
       <Checkbox
         checked={row.getIsSelected()}
@@ -63,7 +63,7 @@ export const columns: ColumnDef<PDMOutput>[] = [
 export const inputColumns: ColumnDef<PDMInput>[] = [
   {
     id: "select",
-    header: ({ table }) => null,
+    header: () => null,
     cell: ({ row }) => (
       <Checkbox
         checked={row.getIsSelected()}
@@ -84,7 +84,7 @@ export const inputColumns: ColumnDef<PDMInput>[] = [
 export const canInputColumns: ColumnDef<PDMCanInput>[] = [
   {
     id: "select",
-    header: ({ table }) => null,
+    header: () => null,
     cell: ({ row }) => (
       <Checkbox
         checked={row.getIsSelected()}

@@ -34,7 +34,7 @@ export type Canal = {
 export const columns: ColumnDef<MAQConfig>[] = [
     {
         id: "select",
-        header: ({ table }) => null,
+        header: () => null,
         cell: ({ row }) => (
             <Checkbox
                 checked={row.getIsSelected()}
@@ -58,7 +58,7 @@ export const columns: ColumnDef<MAQConfig>[] = [
 export const canalColumns: ColumnDef<Canal>[] = [
     {
         id: "select",
-        header: ({ table }) => null,
+        header: () => null,
         cell: ({ row }) => (
             <Checkbox
                 checked={row.getIsSelected()}

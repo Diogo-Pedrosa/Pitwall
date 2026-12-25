@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { SerialPort, ReadlineParser } from 'serialport';
+import { PdmLink } from './pdm/link';
 
 // --- Workaround for ESM __dirname ---
 const __filename = fileURLToPath(import.meta.url);
@@ -37,7 +38,7 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadFile(path.join(CURRENT_DIR, '../dist/index.html'));
   }
 }
 
@@ -96,6 +97,8 @@ ipcMain.handle('serial:list', async () => {
 });
 
 ipcMain.handle('serial:open', async (_, portPath: string, baudRate: number = 115200) => {
+  if (pdmLink.getStatus().port === portPath) await pdmLink.close();
+
   // Se já houver porta, fecha antes de abrir nova
   if (currentPort) {
     try {
@@ -182,7 +185,7 @@ ipcMain.handle('serial:write', async (_, data: string) => {
   });
 });
 
-ipcMain.handle('serial:close', async () => {
+const closeSerial = async () => {
   if (!currentPort) return { success: true };
 
   return new Promise((resolve) => {
@@ -207,10 +210,28 @@ ipcMain.handle('serial:close', async () => {
       resolve({ success: true });
     });
   });
-});
+};
+ipcMain.handle('serial:close', closeSerial);
+
+// --- PDM AO VIVO ---
+// Uma porta só pode ter um dono: a tela Serial e a PDM ao vivo cedem a porta uma para a outra.
+const sendToWindow = (channel: string, data: unknown) => {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, data);
+};
+const pdmLink = new PdmLink(
+  (status) => sendToWindow('pdm:status', status),
+  (telemetry) => sendToWindow('pdm:telemetry', telemetry),
+  async (portPath) => { if (currentPort?.path === portPath) await closeSerial(); },
+);
+
+ipcMain.handle('pdm:getStatus', () => pdmLink.getStatus());
+ipcMain.handle('pdm:connect', (_, portPath: string) => pdmLink.connect(portPath));
+ipcMain.handle('pdm:search', (_, portPaths: string[]) => pdmLink.search(portPaths));
+ipcMain.handle('pdm:disconnect', () => pdmLink.close());
 
 // --- CLEANUP ---
 const cleanup = async () => {
+  await pdmLink.close();
   if (currentPort && currentPort.isOpen) {
     currentParser?.removeAllListeners();
     currentParser = null;

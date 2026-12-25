@@ -1,6 +1,5 @@
 import { Plus, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom"; // 1. Importe o hook
 import { useProject } from "@/context/ProjectContext"; // Importe o hook
 
@@ -68,7 +67,7 @@ const DEFAULT_PROJECT_DATA = {
 };
 
 export default function Page() {
-  const { projectData, setProjectData, setFilePath } = useProject();
+  const { setProjectData, setFilePath } = useProject();
   const navigate = useNavigate();
   // 1. Transformamos a função em async para usar await
   const openProject = async () => {

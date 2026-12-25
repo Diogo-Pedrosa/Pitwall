@@ -17,6 +17,14 @@ declare global {
       onSerialError: (callback: (error: string) => void) => (() => void);
       onSerialDisconnected: (callback: () => void) => (() => void);
       removeAllSerialListeners: () => void;
+
+      // PDM ao vivo (só leitura)
+      getPdmStatus: () => Promise<import('../electron/pdm/link').PdmStatus>;
+      connectPdm: (path: string) => Promise<void>;
+      searchPdm: (paths: string[]) => Promise<void>;
+      disconnectPdm: () => Promise<void>;
+      onPdmStatus: (callback: (status: import('../electron/pdm/link').PdmStatus) => void) => (() => void);
+      onPdmTelemetry: (callback: (telemetry: import('../electron/pdm/telemetry').PdmTelemetry) => void) => (() => void);
     };
   }
   interface ProjectData {

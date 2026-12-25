@@ -197,7 +197,7 @@ export default function SensorCustomization() {
             setPoints(sensor.points);
             setSensorName(sensor.nome || key);
             // Auto-calculate using the loaded points
-            calculateLagrange(sensor.points);
+            calculateLagrange();
             toast.success(`Sensor "${key}" carregado.`);
         } else {
             toast("Este sensor não tem pontos salvos (apenas coeficientes).", { icon: 'ℹ️' });

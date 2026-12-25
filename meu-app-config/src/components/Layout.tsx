@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Activity, LogOut, Cable, Database, Calculator } from "lucide-react";
+import { LayoutDashboard, Activity, Gauge, LogOut, Cable, Database, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useProject } from "@/context/ProjectContext";
 
@@ -62,6 +62,19 @@ export default function Layout() {
             >
               <Activity className="mr-3 h-4 w-4" />
               <span className="text-sm font-medium">PDM</span>
+            </Button>
+          </Link>
+
+          <Link to="/pdm-live">
+            <Button
+              variant="ghost"
+              className={`w-full justify-start h-10 transition-all duration-200 group ${isActive('/pdm-live')
+                  ? 'sidebar-item-active'
+                  : 'hover:bg-white/[0.03] text-zinc-300 hover:text-zinc-100'
+                }`}
+            >
+              <Gauge className="mr-3 h-4 w-4" />
+              <span className="text-sm font-medium">PDM ao vivo</span>
             </Button>
           </Link>
 
