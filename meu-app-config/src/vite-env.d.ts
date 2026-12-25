@@ -24,6 +24,8 @@ declare global {
       searchPdm: (paths: string[]) => Promise<void>;
       pdmOutputTest: (action: import('../electron/pdm/commands').OutputTestAction, duty: import('../electron/pdm/commands').OutputTestDuty) => Promise<import('../electron/pdm/commands').OutputTestResult>;
       getPdmCanList: () => Promise<{ full: boolean; messages: import('../electron/pdm/commands').CanMessage[] } | null>;
+      readPdmConfig: () => Promise<import('../electron/pdm/config').BoardConfig | null>;
+      savePdmConfig: (config: import('../electron/pdm/config').BoardConfig) => Promise<import('../electron/pdm/config').SaveResult>;
       disconnectPdm: () => Promise<void>;
       onPdmStatus: (callback: (status: import('../electron/pdm/link').PdmStatus) => void) => (() => void);
       onPdmTelemetry: (callback: (telemetry: import('../electron/pdm/telemetry').PdmTelemetry) => void) => (() => void);

@@ -1,9 +1,13 @@
 import { SerialPort } from 'serialport';
-import { encodeFrame, FrameReader, RESPONSE_FLAG } from './protocol';
+import { crc32, encodeFrame, FrameReader, RESPONSE_FLAG } from './protocol';
 import {
   CAN_LIST_COMMAND, CanMessage, decodeCanList, decodeOutputTest, encodeOutputTest,
   OUTPUT_TEST_COMMAND, OutputTestAction, OutputTestDuty, OutputTestResult,
 } from './commands';
+import {
+  BoardConfig, CONFIG_CHUNK, CONFIG_READ_COMMAND, CONFIG_SAVE_COMMAND, CONFIG_SIZE, CONFIG_VERSION,
+  CONFIG_WRITE_COMMAND, decodeConfig, decodeSaveResult, encodeConfig, SaveResult,
+} from './config';
 import { decodeTelemetry, PdmTelemetry, TELEMETRY_COMMAND } from './telemetry';
 
 const BAUD_RATE = 115200;
@@ -11,6 +15,7 @@ const REQUEST_PERIOD_MS = 1000;  // a PDM para de enviar após 3 s sem pedido
 const SILENCE_MS = 1000;         // 10 pacotes seguidos sem chegar
 const PROBE_MS = 1500;
 const RESPONSE_MS = 300;
+const SAVE_MS = 3000;            // apagar o setor pode levar meio segundo
 
 export interface PdmStatus {
   // waiting: porta aberta, mas nenhum pacote no último segundo.
@@ -95,12 +100,55 @@ export class PdmLink {
     }
   }
 
-  private request(command: number, payload: Buffer): Promise<Buffer | null> {
+  // null: a PDM não respondeu, ou o firmware não tem configuração.
+  async readConfig(): Promise<BoardConfig | null> {
+    const image = await this.readImage();
+    return image && decodeConfig(image);
+  }
+
+  // Grava na Flash da PDM, que passa a usar a configuração na hora. Depois lê de volta e compara.
+  async saveConfig(config: BoardConfig): Promise<SaveResult> {
+    const image = encodeConfig(config);
+    for (let at = 0; at < CONFIG_SIZE; at += CONFIG_CHUNK) {
+      const chunk = Buffer.alloc(2);
+      chunk.writeUInt16LE(at);
+      const response = await this.request(CONFIG_WRITE_COMMAND, Buffer.concat([chunk, image.subarray(at, at + CONFIG_CHUNK)]));
+      if (!response) return { ok: false, reason: 'noResponse' };
+      if (response[0] !== 0) return { ok: false, reason: 'unsupported' };
+    }
+    const save = Buffer.alloc(7);
+    save[0] = CONFIG_VERSION;
+    save.writeUInt16LE(CONFIG_SIZE, 1);
+    save.writeUInt32LE(crc32(image), 3);
+    const response = await this.request(CONFIG_SAVE_COMMAND, save, SAVE_MS);
+    if (!response) return { ok: false, reason: 'noResponse' };
+    const result = decodeSaveResult(response, config);
+    if (!result.ok) return result;
+    return (await this.readImage())?.equals(image) ? result : { ok: false, reason: 'transfer' };
+  }
+
+  private async readImage(): Promise<Buffer | null> {
+    const chunks: Buffer[] = [];
+    for (let at = 0; at < CONFIG_SIZE; at += CONFIG_CHUNK) {
+      const offset = Buffer.alloc(2);
+      offset.writeUInt16LE(at);
+      const p = await this.request(CONFIG_READ_COMMAND, offset);
+      if (!p) return null;
+      if (p[1] !== CONFIG_VERSION || p.readUInt16LE(2) !== CONFIG_SIZE) {
+        throw new Error(`A PDM usa a versão ${p[1]} da configuração. Este Pitwall lê a versão ${CONFIG_VERSION}.`);
+      }
+      chunks.push(p.subarray(8));
+      if (at + CONFIG_CHUNK >= CONFIG_SIZE && crc32(Buffer.concat(chunks)) !== p.readUInt32LE(4)) return null;
+    }
+    return Buffer.concat(chunks);
+  }
+
+  private request(command: number, payload: Buffer, timeoutMs = RESPONSE_MS): Promise<Buffer | null> {
     if (!this.port) return Promise.resolve(null);
     const sequence = this.send(command, payload);
     const key = `${command}:${sequence}`;
     return new Promise((resolve) => {
-      const timer = setTimeout(() => this.waiting.get(key)?.(null), RESPONSE_MS);
+      const timer = setTimeout(() => this.waiting.get(key)?.(null), timeoutMs);
       this.waiting.set(key, (response) => {
         clearTimeout(timer);
         this.waiting.delete(key);

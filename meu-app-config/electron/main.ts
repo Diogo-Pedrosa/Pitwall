@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { SerialPort, ReadlineParser } from 'serialport';
 import { PdmLink } from './pdm/link';
+import type { BoardConfig } from './pdm/config';
 import type { OutputTestAction, OutputTestDuty } from './pdm/commands';
 
 // --- Workaround for ESM __dirname ---
@@ -230,6 +231,8 @@ ipcMain.handle('pdm:connect', (_, portPath: string) => pdmLink.connect(portPath)
 ipcMain.handle('pdm:search', (_, portPaths: string[]) => pdmLink.search(portPaths));
 ipcMain.handle('pdm:outputTest', (_, action: OutputTestAction, duty: OutputTestDuty) => pdmLink.outputTest(action, duty));
 ipcMain.handle('pdm:canList', () => pdmLink.canList());
+ipcMain.handle('pdm:readConfig', () => pdmLink.readConfig());
+ipcMain.handle('pdm:saveConfig', (_, config: BoardConfig) => pdmLink.saveConfig(config));
 ipcMain.handle('pdm:disconnect', () => pdmLink.close());
 
 // --- CLEANUP ---

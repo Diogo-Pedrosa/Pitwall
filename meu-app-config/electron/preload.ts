@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('api', {
   searchPdm: (paths: string[]) => ipcRenderer?.invoke('pdm:search', paths),
   pdmOutputTest: (action: string, duty: Record<number, number>) => ipcRenderer?.invoke('pdm:outputTest', action, duty),
   getPdmCanList: () => ipcRenderer?.invoke('pdm:canList'),
+  readPdmConfig: () => ipcRenderer?.invoke('pdm:readConfig'),
+  savePdmConfig: (config: any) => ipcRenderer?.invoke('pdm:saveConfig', config),
   disconnectPdm: () => ipcRenderer?.invoke('pdm:disconnect'),
   onPdmStatus: (callback: (status: any) => void) => {
     const handler = (_: any, status: any) => callback(status);

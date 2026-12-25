@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
 import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
+import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, NAME_BYTES } from '../electron/pdm/config.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas.
@@ -80,4 +81,39 @@ test('lista CAN com ID normal, estendido e tamanho errado', () => {
     ],
   });
   assert.throws(() => decodeCanList(p.subarray(1)), /tamanho/);
+});
+
+const CONFIG: BoardConfig = {
+  inputs: Array.from({ length: 32 }, (_, i) => (i === 1
+    ? { name: 'Temperatura da água', id: 1522, extended: false, type: 'int16', byte: 6, bit: 0, scale: 0.1, offset: -17.5 }
+    : i === 31 ? { name: '', id: 0x18ff1234, extended: true, type: 'bit', byte: 2, bit: 7, scale: 1, offset: 0 } : null)),
+  outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé'].map((name, i) => ({
+    name, any: i === 1, onDuty: 100 - i, dutyInput: i === 4 ? null : 1, softStart: i !== 0,
+    maxCurrent: 6.5, retryDelayMs: 1000, maxRetry: 15, maxTimeOvercurrent: 20,
+    conditions: i === 3 ? [{ input: 1, compare: 'above', on: 90, off: 85.3 }, { input: 31, compare: 'equal', on: 1, off: 0 }] : [],
+  })),
+  servoInput: 1,
+  escInput: null,
+};
+
+test('configuração vai e volta igual', () => {
+  const p = encodeConfig(CONFIG);
+  assert.equal(p.length, 1704);
+  assert.deepEqual(decodeConfig(p), CONFIG);
+  assert.equal(p.readUInt32LE(31 * 40), 0x98ff1234);
+  assert.deepEqual([...p.subarray(-4)], [1, 255, 0, 0]);
+});
+
+test('configuração com valor impossível não é cortada, e nome longo é', () => {
+  const change = (onDuty: number, name: string) =>
+    ({ ...CONFIG, outputs: CONFIG.outputs.map((o, i) => (i ? o : { ...o, onDuty, name })) });
+  assert.throws(() => encodeConfig(change(300, 'x')), /300/);
+  assert.throws(() => encodeConfig(change(NaN, 'x')), RangeError);
+  const { name } = decodeConfig(encodeConfig(change(1, 'ááááááááááááááá'))).outputs[0];
+  assert.equal(name, 'á'.repeat(NAME_BYTES / 2));
+});
+
+test('motivo de a PDM recusar a configuração', () => {
+  assert.deepEqual(decodeSaveResult(Buffer.from([2, 36]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída Ventoinha' });
+  assert.deepEqual(decodeSaveResult(Buffer.from([9, 0]), CONFIG), { ok: false, reason: 'outputActive' });
 });
