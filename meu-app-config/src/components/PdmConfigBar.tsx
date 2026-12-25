@@ -16,6 +16,7 @@ import type { BoardConfig } from "../../electron/pdm/config";
 export function PdmConfigBar() {
     const { config, setConfig, board, readError, status, saving, save } = useBoardConfig();
     const [discarding, setDiscarding] = useState(false);
+    const [confirmingSave, setConfirmingSave] = useState(false);
     const errors = useMemo(() => (config ? findErrors(config) : []), [config]);
     const differences = useMemo(() => (config && board ? listDifferences(config, board) : []), [config, board]);
     const same = Boolean(config && board && sameConfig(config, board));
@@ -46,7 +47,7 @@ export function PdmConfigBar() {
                                 <Button variant="outline" onClick={() => setDiscarding(true)} disabled={saving}>
                                     <Download className="mr-2 h-4 w-4" /> Usar a da PDM
                                 </Button>
-                                <Button onClick={save} disabled={saving || errors.length > 0} className="bg-green-600 hover:bg-green-700">
+                                <Button onClick={() => setConfirmingSave(true)} disabled={saving || errors.length > 0} className="bg-green-600 hover:bg-green-700">
                                     <Upload className="mr-2 h-4 w-4" /> {saving ? "Gravando..." : "Gravar na PDM"}
                                 </Button>
                             </div>
@@ -79,6 +80,29 @@ export function PdmConfigBar() {
                     )}
                 </div>
             )}
+
+            <AlertDialog open={confirmingSave} onOpenChange={setConfirmingSave}>
+                <AlertDialogContent className="bg-zinc-900 border-amber-500/60">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-amber-400">Muito cuidado ao gravar na PDM</AlertDialogTitle>
+                        <AlertDialogDescription asChild>
+                            <div className="text-zinc-300 space-y-3">
+                                <p>A configuração vale na hora e continua depois de desligar. Se a condição de uma saída já for verdadeira, <strong>ela liga assim que gravar</strong>.</p>
+                                <ul className="list-disc pl-5 space-y-1">
+                                    <li>Motor desligado e carro parado.</li>
+                                    <li>Ninguém perto dos atuadores.</li>
+                                    <li>Confira na tabela de diferenças o que vai mudar.</li>
+                                    <li>Não tire o cabo nem a alimentação até terminar.</li>
+                                </ul>
+                            </div>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="bg-zinc-800 border-white/10 text-zinc-300 hover:bg-zinc-700">Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={save} className="bg-amber-600 hover:bg-amber-700 text-white">Conferi, gravar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <AlertDialog open={discarding} onOpenChange={setDiscarding}>
                 <AlertDialogContent className="bg-zinc-900 border-white/10">

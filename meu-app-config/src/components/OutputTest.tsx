@@ -122,17 +122,24 @@ export function OutputTestBar({ test, live, canWillTurnOn }: { test: OutputTestS
             {test.message && <p role="alert" className="text-sm text-red-400">{test.message}</p>}
 
             <AlertDialog open={confirming} onOpenChange={setConfirming}>
-                <AlertDialogContent className="bg-zinc-900 border-white/10">
+                <AlertDialogContent className="bg-zinc-900 border-amber-500/60">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-zinc-100">Ligar o modo de teste?</AlertDialogTitle>
-                        <AlertDialogDescription className="text-zinc-400">
-                            Você vai poder ligar atuadores de verdade. Confira se ninguém está com a mão perto deles.
-                            A PDM ainda não tem proteção de sobrecorrente ativa. Nenhuma saída muda agora.
+                        <AlertDialogTitle className="text-amber-400">Muito cuidado com o modo de teste</AlertDialogTitle>
+                        <AlertDialogDescription asChild>
+                            <div className="text-zinc-300 space-y-3">
+                                <p>Os botões desta tela vão <strong>ligar atuadores de verdade</strong>. Nenhuma saída muda agora.</p>
+                                <ul className="list-disc pl-5 space-y-1">
+                                    <li>Motor desligado e carro parado.</li>
+                                    <li>Ninguém com a mão perto de ventoinha, bomba ou outro atuador.</li>
+                                    <li>A PDM ainda não tem proteção de sobrecorrente ativa: comece com duty baixo.</li>
+                                    <li>Ao sair, as saídas voltam a obedecer à CAN.</li>
+                                </ul>
+                            </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel className="bg-zinc-800 border-white/10 text-zinc-300 hover:bg-zinc-700">Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={test.start} className="bg-amber-600 hover:bg-amber-700 text-white">Ligar</AlertDialogAction>
+                        <AlertDialogAction onClick={test.start} className="bg-amber-600 hover:bg-amber-700 text-white">Conferi, ligar</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
