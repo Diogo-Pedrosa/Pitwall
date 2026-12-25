@@ -11,12 +11,7 @@ import {
     TableRow
 } from "@/components/ui/table";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import {
-    Menubar,
-    MenubarMenu,
-    MenubarTrigger,
-} from "@/components/ui/menubar"
-import { useNavigate } from "react-router-dom";
+import { PdmTabs } from "@/components/PdmTabs";
 import { Button } from "@/components/ui/button";
 import { StatusCard } from "@/components/ui/status-card";
 import { MetricDisplay } from "@/components/ui/metric-display";
@@ -38,7 +33,6 @@ const numericColumns = ['offset'];
 
 export default function CanInputs() {
     const { projectData, setProjectData } = useProject();
-    const navigate = useNavigate();
 
     const [rowSelection, setRowSelection] = React.useState({});
     const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
@@ -250,17 +244,7 @@ export default function CanInputs() {
 
             {/* Tabs + Actions */}
             <div className="flex justify-between items-center">
-                <Menubar className="border-white/10 bg-zinc-900/50">
-                    <MenubarMenu>
-                        <MenubarTrigger className="text-zinc-400 hover:text-zinc-100" onClick={() => navigate("/pdm")}>Outputs</MenubarTrigger>
-                    </MenubarMenu>
-                    <MenubarMenu>
-                        <MenubarTrigger className="text-zinc-400 hover:text-zinc-100" onClick={() => navigate("/inputs")}>Inputs</MenubarTrigger>
-                    </MenubarMenu>
-                    <MenubarMenu>
-                        <MenubarTrigger className="text-red-500 font-semibold" onClick={() => navigate("/can-inputs")}>CAN Inputs</MenubarTrigger>
-                    </MenubarMenu>
-                </Menubar>
+                <PdmTabs />
 
                 <div className="flex gap-2">
                     <Button

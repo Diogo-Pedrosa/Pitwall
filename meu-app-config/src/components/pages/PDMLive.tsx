@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Gauge, Plug, PlugZap, RefreshCcw, ScanSearch } from "lucide-react";
+import { PdmTabs } from "@/components/PdmTabs";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useProject } from "@/context/ProjectContext";
@@ -103,6 +104,8 @@ export default function PDMLive() {
                 <h1 className="text-3xl font-bold flex items-center gap-3"><Gauge className="text-red-500" /> PDM ao vivo</h1>
                 <p className="text-zinc-400">Só leitura: esta tela não liga nem desliga nenhuma saída.</p>
             </div>
+
+            <PdmTabs />
 
             <div className="panel-elevated p-4 flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-48">
