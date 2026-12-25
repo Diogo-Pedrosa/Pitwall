@@ -18,10 +18,12 @@ declare global {
       onSerialDisconnected: (callback: () => void) => (() => void);
       removeAllSerialListeners: () => void;
 
-      // PDM ao vivo (só leitura)
+      // PDM ao vivo
       getPdmStatus: () => Promise<import('../electron/pdm/link').PdmStatus>;
       connectPdm: (path: string) => Promise<void>;
       searchPdm: (paths: string[]) => Promise<void>;
+      pdmOutputTest: (action: import('../electron/pdm/commands').OutputTestAction, duty: import('../electron/pdm/commands').OutputTestDuty) => Promise<import('../electron/pdm/commands').OutputTestResult>;
+      getPdmCanList: () => Promise<{ full: boolean; messages: import('../electron/pdm/commands').CanMessage[] } | null>;
       disconnectPdm: () => Promise<void>;
       onPdmStatus: (callback: (status: import('../electron/pdm/link').PdmStatus) => void) => (() => void);
       onPdmTelemetry: (callback: (telemetry: import('../electron/pdm/telemetry').PdmTelemetry) => void) => (() => void);

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
+import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas.
@@ -59,4 +60,24 @@ test('quadros chegando byte a byte, com lixo e com CRC errado', () => {
 test('recusa resposta de outro tamanho ou versão', () => {
   assert.throws(() => decodeTelemetry(Buffer.from([1])), /bootloader/);
   assert.throws(() => decodeTelemetry(Buffer.alloc(87, 2)), /versão 2/);
+});
+
+test('comando do modo de teste', () => {
+  assert.equal(encodeOutputTest('enter', {}).toString('hex'), '01000000000000000000');
+  assert.equal(encodeOutputTest('apply', { 2: 100, 5: 0 }).toString('hex'), '02240000640000000000');
+  assert.equal(decodeOutputTest(Buffer.from([0])), 'ok');
+  assert.equal(decodeOutputTest(Buffer.from([3])), 'engineOn');
+  assert.equal(decodeOutputTest(Buffer.from([99])), 'invalid');
+});
+
+test('lista CAN com ID normal, estendido e tamanho errado', () => {
+  const p = Buffer.from('020001' + '24060000' + '08' + '0020000000000000' + '0500' + 'ea06' +
+    '3412ff98' + '03' + '0102030000000000' + '0100' + 'ffff', 'hex');
+  assert.deepEqual(decodeCanList(p), {
+    total: 2, full: true, messages: [
+      { id: 1572, extended: false, data: [0, 32, 0, 0, 0, 0, 0, 0], count: 5, ageMs: 1770 },
+      { id: 0x18ff1234, extended: true, data: [1, 2, 3], count: 1, ageMs: 65535 },
+    ],
+  });
+  assert.throws(() => decodeCanList(p.subarray(1)), /tamanho/);
 });

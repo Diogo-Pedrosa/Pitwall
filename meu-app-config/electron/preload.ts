@@ -34,10 +34,12 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer?.removeListener('serial:disconnected', handler);
   },
 
-  // PDM ao vivo (só leitura)
+  // PDM ao vivo
   getPdmStatus: () => ipcRenderer?.invoke('pdm:getStatus'),
   connectPdm: (path: string) => ipcRenderer?.invoke('pdm:connect', path),
   searchPdm: (paths: string[]) => ipcRenderer?.invoke('pdm:search', paths),
+  pdmOutputTest: (action: string, duty: Record<number, number>) => ipcRenderer?.invoke('pdm:outputTest', action, duty),
+  getPdmCanList: () => ipcRenderer?.invoke('pdm:canList'),
   disconnectPdm: () => ipcRenderer?.invoke('pdm:disconnect'),
   onPdmStatus: (callback: (status: any) => void) => {
     const handler = (_: any, status: any) => callback(status);

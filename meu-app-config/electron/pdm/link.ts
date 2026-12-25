@@ -1,11 +1,16 @@
 import { SerialPort } from 'serialport';
 import { encodeFrame, FrameReader, RESPONSE_FLAG } from './protocol';
+import {
+  CAN_LIST_COMMAND, CanMessage, decodeCanList, decodeOutputTest, encodeOutputTest,
+  OUTPUT_TEST_COMMAND, OutputTestAction, OutputTestDuty, OutputTestResult,
+} from './commands';
 import { decodeTelemetry, PdmTelemetry, TELEMETRY_COMMAND } from './telemetry';
 
 const BAUD_RATE = 115200;
 const REQUEST_PERIOD_MS = 1000;  // a PDM para de enviar após 3 s sem pedido
 const SILENCE_MS = 1000;         // 10 pacotes seguidos sem chegar
 const PROBE_MS = 1500;
+const RESPONSE_MS = 300;
 
 export interface PdmStatus {
   // waiting: porta aberta, mas nenhum pacote no último segundo.
@@ -17,7 +22,8 @@ export interface PdmStatus {
   bad: number;
 }
 
-// Lê a telemetria da PDM. Só pede dados: não liga nem desliga saída nenhuma.
+// Conversa com a PDM pela UART. O modo de teste das saídas só vale enquanto a tela repete o
+// comando: aqui nada é repetido sozinho, para a saída desligar se a tela travar.
 export class PdmLink {
   private status: PdmStatus = { phase: 'closed', port: null, error: null, packets: 0, lost: 0, bad: 0 };
   private port: SerialPort | null = null;
@@ -25,6 +31,8 @@ export class PdmLink {
   private attempt = 0;           // muda a cada conectar, procurar ou fechar: cancela o que estava em curso
   private last: { sequence: number; uptimeMs: number } | null = null;
   private lastPacketAt = 0;
+  private sequence = 0;
+  private readonly waiting = new Map<string, (payload: Buffer | null) => void>();
 
   constructor(
     private readonly onStatus: (status: PdmStatus) => void,
@@ -70,6 +78,44 @@ export class PdmLink {
     this.update({ phase: 'closed', port: null, error: null });
   }
 
+  async outputTest(action: OutputTestAction, duty: OutputTestDuty): Promise<OutputTestResult> {
+    const payload = await this.request(OUTPUT_TEST_COMMAND, encodeOutputTest(action, duty));
+    return payload ? decodeOutputTest(payload) : 'noResponse';
+  }
+
+  // null: a PDM não respondeu.
+  async canList(): Promise<{ full: boolean; messages: CanMessage[] } | null> {
+    const messages: CanMessage[] = [];
+    for (;;) {
+      const payload = await this.request(CAN_LIST_COMMAND, Buffer.from([messages.length]));
+      if (!payload) return null;
+      const page = decodeCanList(payload);
+      messages.push(...page.messages);
+      if (page.messages.length === 0 || messages.length >= page.total) return { full: page.full, messages };
+    }
+  }
+
+  private request(command: number, payload: Buffer): Promise<Buffer | null> {
+    if (!this.port) return Promise.resolve(null);
+    const sequence = this.send(command, payload);
+    const key = `${command}:${sequence}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.waiting.get(key)?.(null), RESPONSE_MS);
+      this.waiting.set(key, (response) => {
+        clearTimeout(timer);
+        this.waiting.delete(key);
+        resolve(response);
+      });
+    });
+  }
+
+  private send(command: number, payload?: Buffer): number {
+    const sequence = this.sequence;
+    this.sequence = (sequence + 1) & 0xffff;
+    this.port?.write(encodeFrame(command, sequence, payload));
+    return sequence;
+  }
+
   private async open(path: string, attempt: number, phase: PdmStatus['phase']): Promise<string | null> {
     await this.releasePort(path);
     const port = new SerialPort({ path, baudRate: BAUD_RATE, autoOpen: false });
@@ -94,13 +140,11 @@ export class PdmLink {
     port.on('error', (err) => this.lostPort(port, err.message));
     port.on('close', () => this.lostPort(port, 'A porta serial foi desconectada.'));
 
-    let sequence = 0;
     let nextRequest = 0;
     const tick = () => {
       const now = Date.now();
       if (now >= nextRequest) {
-        port.write(encodeFrame(TELEMETRY_COMMAND, sequence));
-        sequence = (sequence + 1) & 0xffff;
+        this.send(TELEMETRY_COMMAND);
         nextRequest = now + REQUEST_PERIOD_MS;
       }
       if (this.status.phase === 'live' && now - this.lastPacketAt > SILENCE_MS) this.update({ phase: 'waiting' });
@@ -112,6 +156,7 @@ export class PdmLink {
 
   private receive(reader: FrameReader, data: Buffer) {
     for (const frame of reader.feed(data)) {
+      this.waiting.get(`${frame.command & ~RESPONSE_FLAG}:${frame.sequence}`)?.(frame.payload);
       if (frame.command !== (TELEMETRY_COMMAND | RESPONSE_FLAG)) continue;
       let telemetry: PdmTelemetry;
       try {

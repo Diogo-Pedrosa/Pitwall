@@ -55,7 +55,7 @@ export default function Layout() {
           <Link to="/pdm">
             <Button
               variant="ghost"
-              className={`w-full justify-start h-10 transition-all duration-200 group ${isActive(['/pdm', '/inputs', '/can-inputs', '/pdm-live'])
+              className={`w-full justify-start h-10 transition-all duration-200 group ${isActive(['/pdm', '/inputs', '/can-inputs', '/pdm-live', '/pdm-can'])
                   ? 'sidebar-item-active'
                   : 'hover:bg-white/[0.03] text-zinc-300 hover:text-zinc-100'
                 }`}

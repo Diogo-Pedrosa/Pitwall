@@ -6,6 +6,7 @@ const TABS = [
   { path: "/inputs", label: "Inputs" },
   { path: "/can-inputs", label: "CAN Inputs" },
   { path: "/pdm-live", label: "Ao vivo" },
+  { path: "/pdm-can", label: "CAN ao vivo" },
 ];
 
 // Abas da PDM, iguais em todas as telas dela.
