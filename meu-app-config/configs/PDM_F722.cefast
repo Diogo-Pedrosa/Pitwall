@@ -43,246 +43,6 @@
       }
     },
     "PDM": {
-      "output": {
-        "1": {
-          "id": "1",
-          "nome": "MediumCurrent_2",
-          "pin": "PC6",
-          "rating": 0,
-          "control": "CAN 1572 bit 3, PWM 1553 byte 3",
-          "maxCurrente": 6,
-          "retryDelay": 0,
-          "retryCount": 15,
-          "settlingTime": 20
-        },
-        "2": {
-          "id": "2",
-          "nome": "MediumCurrent_1",
-          "pin": "PB15",
-          "rating": 0,
-          "control": "Sempre desligada",
-          "maxCurrente": 6,
-          "retryDelay": 1000,
-          "retryCount": 15,
-          "settlingTime": 20
-        },
-        "3": {
-          "id": "3",
-          "nome": "BUCK_1",
-          "pin": "PB14",
-          "rating": 0,
-          "control": "CAN 1572 bit 4, PWM 1553 byte 4",
-          "maxCurrente": 20,
-          "retryDelay": 1000,
-          "retryCount": 15,
-          "settlingTime": 20
-        },
-        "4": {
-          "id": "4",
-          "nome": "HighCurrent_1",
-          "pin": "PC7",
-          "rating": 0,
-          "control": "CAN 1572 bit 2, PWM 1553 byte 2",
-          "maxCurrente": 20,
-          "retryDelay": 1000,
-          "retryCount": 15,
-          "settlingTime": 20
-        },
-        "5": {
-          "id": "5",
-          "nome": "HighCurrent_2",
-          "pin": "PC8",
-          "rating": 0,
-          "control": "CAN 1572 bit 5, PWM 1553 byte 5",
-          "maxCurrente": 10,
-          "retryDelay": 1000,
-          "retryCount": 15,
-          "settlingTime": 20
-        },
-        "6": {
-          "id": "6",
-          "nome": "BUCK_2",
-          "pin": "PB12",
-          "rating": 0,
-          "control": "Liga junto com o PB14",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "7": {
-          "id": "7",
-          "nome": "Relé do alternador",
-          "pin": "PC12",
-          "rating": 0,
-          "control": "CAN 1574 byte 5",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "8": {
-          "id": "8",
-          "nome": "AlwaysOn PB13",
-          "pin": "PB13",
-          "rating": 0,
-          "control": "Sempre ligada",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "9": {
-          "id": "9",
-          "nome": "AlwaysOn PA8",
-          "pin": "PA8",
-          "rating": 0,
-          "control": "Sempre ligada",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "10": {
-          "id": "10",
-          "nome": "AlwaysOn PA9",
-          "pin": "PA9",
-          "rating": 0,
-          "control": "Sempre ligada",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "11": {
-          "id": "11",
-          "nome": "AlwaysOn PA10",
-          "pin": "PA10",
-          "rating": 0,
-          "control": "Sempre ligada",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        },
-        "12": {
-          "id": "12",
-          "nome": "AlwaysOn PC11",
-          "pin": "PC11",
-          "rating": 0,
-          "control": "Sempre ligada",
-          "maxCurrente": 0,
-          "retryDelay": 0,
-          "retryCount": 0,
-          "settlingTime": 0
-        }
-      },
-      "canInputs": {
-        "1": {
-          "id": "1",
-          "name": "Rotação do motor",
-          "source": "Megasquirt",
-          "canId": "1520",
-          "canType": "uint16",
-          "offset": 6
-        },
-        "2": {
-          "id": "2",
-          "name": "Tensão da bateria",
-          "source": "Megasquirt",
-          "canId": "1523",
-          "canType": "uint8",
-          "offset": 3
-        },
-        "3": {
-          "id": "3",
-          "name": "Liga saída PC7",
-          "source": "Megasquirt",
-          "canId": "1572",
-          "canType": "bit 2",
-          "offset": 1
-        },
-        "4": {
-          "id": "4",
-          "name": "Liga saída PC6",
-          "source": "Megasquirt",
-          "canId": "1572",
-          "canType": "bit 3",
-          "offset": 1
-        },
-        "5": {
-          "id": "5",
-          "name": "Liga saída PB14",
-          "source": "Megasquirt",
-          "canId": "1572",
-          "canType": "bit 4",
-          "offset": 1
-        },
-        "6": {
-          "id": "6",
-          "name": "Liga saída PC8",
-          "source": "Megasquirt",
-          "canId": "1572",
-          "canType": "bit 5",
-          "offset": 1
-        },
-        "7": {
-          "id": "7",
-          "name": "Posição dos servos 1 e 2",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 0
-        },
-        "8": {
-          "id": "8",
-          "name": "PWM 1, 2 e 5 (ESC)",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 1
-        },
-        "9": {
-          "id": "9",
-          "name": "Duty PC7",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 2
-        },
-        "10": {
-          "id": "10",
-          "name": "Duty PC6",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 3
-        },
-        "11": {
-          "id": "11",
-          "name": "Duty PB14",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 4
-        },
-        "12": {
-          "id": "12",
-          "name": "Duty PC8",
-          "source": "Megasquirt",
-          "canId": "1553",
-          "canType": "uint8",
-          "offset": 5
-        },
-        "13": {
-          "id": "13",
-          "name": "Relé do alternador",
-          "source": "Megasquirt",
-          "canId": "1574",
-          "canType": "uint8",
-          "offset": 5
-        }
-      },
       "inputs": {
         "1": {
           "id": "1",
@@ -308,6 +68,267 @@
           "source": "ADC1",
           "pin": "PA3"
         }
+      },
+      "board": {
+        "inputs": [
+          {
+            "name": "Generic PWM 1 (servos)",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 0,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Generic PWM 2 (ESC)",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 1,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Generic PWM 3",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 2,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Generic PWM 4",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 3,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Generic PWM 5",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 4,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Generic PWM 6",
+            "id": 1553,
+            "extended": false,
+            "type": "uint8",
+            "byte": 5,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "CAN output, bit 2",
+            "id": 1572,
+            "extended": false,
+            "type": "bit",
+            "byte": 2,
+            "bit": 2,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "CAN output, bit 3",
+            "id": 1572,
+            "extended": false,
+            "type": "bit",
+            "byte": 2,
+            "bit": 3,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "CAN output, bit 4",
+            "id": 1572,
+            "extended": false,
+            "type": "bit",
+            "byte": 2,
+            "bit": 4,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "CAN output, bit 5",
+            "id": 1572,
+            "extended": false,
+            "type": "bit",
+            "byte": 2,
+            "bit": 5,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Duty do alternador",
+            "id": 1574,
+            "extended": false,
+            "type": "uint8",
+            "byte": 5,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Rotação",
+            "id": 1520,
+            "extended": false,
+            "type": "uint16",
+            "byte": 6,
+            "bit": 0,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "name": "Temperatura da água",
+            "id": 1522,
+            "extended": false,
+            "type": "int16",
+            "byte": 6,
+            "bit": 0,
+            "scale": 0.055555556,
+            "offset": -17.777779
+          },
+          {
+            "name": "Tensão da bateria",
+            "id": 1523,
+            "extended": false,
+            "type": "int16",
+            "byte": 2,
+            "bit": 0,
+            "scale": 0.1,
+            "offset": 0
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "outputs": [
+          {
+            "conditions": [
+              {
+                "input": 6,
+                "compare": "equal",
+                "on": 1,
+                "off": 0
+              }
+            ],
+            "maxCurrent": 20,
+            "retryDelayMs": 1000,
+            "any": false,
+            "onDuty": 100,
+            "dutyInput": 2,
+            "softStart": false,
+            "maxRetry": 15,
+            "maxTimeOvercurrent": 20,
+            "name": "HighCurrent_1"
+          },
+          {
+            "conditions": [
+              {
+                "input": 7,
+                "compare": "equal",
+                "on": 1,
+                "off": 0
+              }
+            ],
+            "maxCurrent": 6,
+            "retryDelayMs": 0,
+            "any": false,
+            "onDuty": 100,
+            "dutyInput": 3,
+            "softStart": true,
+            "maxRetry": 15,
+            "maxTimeOvercurrent": 20,
+            "name": "MediumCurrent_2"
+          },
+          {
+            "conditions": [
+              {
+                "input": 8,
+                "compare": "equal",
+                "on": 1,
+                "off": 0
+              }
+            ],
+            "maxCurrent": 20,
+            "retryDelayMs": 1000,
+            "any": false,
+            "onDuty": 100,
+            "dutyInput": 4,
+            "softStart": true,
+            "maxRetry": 15,
+            "maxTimeOvercurrent": 20,
+            "name": "BUCK_1"
+          },
+          {
+            "conditions": [
+              {
+                "input": 9,
+                "compare": "equal",
+                "on": 1,
+                "off": 0
+              }
+            ],
+            "maxCurrent": 10,
+            "retryDelayMs": 1000,
+            "any": false,
+            "onDuty": 100,
+            "dutyInput": 5,
+            "softStart": true,
+            "maxRetry": 15,
+            "maxTimeOvercurrent": 20,
+            "name": "HighCurrent_2"
+          },
+          {
+            "conditions": [
+              {
+                "input": 10,
+                "compare": "above",
+                "on": 0,
+                "off": 0
+              }
+            ],
+            "maxCurrent": 0,
+            "retryDelayMs": 0,
+            "any": false,
+            "onDuty": 100,
+            "dutyInput": null,
+            "softStart": false,
+            "maxRetry": 0,
+            "maxTimeOvercurrent": 0,
+            "name": "Relé do alternador"
+          }
+        ],
+        "servoInput": 0,
+        "escInput": 1
       }
     },
     "MAQ": {

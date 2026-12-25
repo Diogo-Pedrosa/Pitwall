@@ -24,7 +24,8 @@ export default function Principal() {
   // Calculate statistics from project data
   const stats = useMemo(() => {
     const maqCount = Object.keys(projectData?.config?.MAQ || {}).length;
-    const pdmOutputs = Object.keys(projectData?.config?.PDM?.output || {}).length;
+    const pdm = projectData?.config?.PDM;
+    const pdmOutputs = pdm?.board?.outputs.length ?? Object.keys(pdm?.output || {}).length;
     const pdmInputs = Object.keys(projectData?.config?.PDM?.inputs || {}).length;
     const sensors = Object.keys(projectData?.config?.sensores || {}).length;
 

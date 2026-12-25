@@ -3,8 +3,7 @@ import { Radio } from "lucide-react";
 import { PdmConnection, usePdmStatus } from "@/components/PdmConnection";
 import { PdmTabs } from "@/components/PdmTabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useProject } from "@/context/ProjectContext";
-import type { PDMCanInput } from "../data/PDMColumns";
+import { useBoardConfig } from "@/context/BoardConfigContext";
 import type { CanMessage } from "../../../electron/pdm/commands";
 
 const REFRESH_MS = 500;
@@ -16,16 +15,10 @@ type Sample = { at: number; counts: Map<string, number> };
 
 const keyOf = (id: number, extended: boolean) => `${extended ? "x" : ""}${id}`;
 
-// Aceita "1572" e "0x624".
-const parseCanId = (text: unknown) => {
-    const value = String(text ?? "").trim();
-    return /^(0x[0-9a-f]+|\d+)$/i.test(value) ? Number(value) : null;
-};
-
 const formatAge = (ms: number) => (ms >= 65535 ? "mais de 1 min" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
 
 export default function PDMCan() {
-    const { projectData } = useProject();
+    const { config } = useBoardConfig();
     const status = usePdmStatus();
     const live = status?.phase === "live";
     const [list, setList] = useState<{ full: boolean; messages: CanMessage[] } | null>(null);
@@ -67,10 +60,9 @@ export default function PDMCan() {
 
     const { known, others } = useMemo(() => {
         const rows = new Map<string, Row>();
-        for (const input of Object.values(projectData?.config?.PDM?.canInputs || {}) as PDMCanInput[]) {
-            const id = parseCanId(input.canId);
-            if (id === null) continue;
-            const extended = id > 0x7ff;
+        for (const input of config?.inputs ?? []) {
+            if (!input) continue;
+            const { id, extended } = input;
             const key = keyOf(id, extended);
             const row = rows.get(key) ?? { key, id, extended, names: [] };
             row.names.push(input.name);
@@ -85,7 +77,7 @@ export default function PDMCan() {
         }
         const byId = (a: Row, b: Row) => a.id - b.id;
         return { known: [...rows.values()].sort(byId), others: others.sort(byId) };
-    }, [projectData, list]);
+    }, [config, list]);
 
     return (
         <div className="p-8 space-y-6 text-zinc-100">
@@ -102,7 +94,7 @@ export default function PDMCan() {
 
             <div className={`space-y-6 ${live || !list ? "" : "opacity-40"}`}>
                 <CanTable title="Cadastradas em CAN Inputs" rows={known} rates={rates} loaded={list !== null}
-                    empty="Nenhuma mensagem com CAN ID cadastrada na aba CAN Inputs." />
+                    empty="Nenhuma mensagem cadastrada na aba CAN Inputs." />
                 <CanTable title="Outras mensagens" rows={others} rates={rates} loaded={list !== null}
                     empty={list ? "Nenhuma outra mensagem recebida." : "Conecte a PDM para ver as mensagens."} />
             </div>

@@ -7,6 +7,7 @@ import PDMCan from './components/pages/PDMCan.tsx';
 import './index.css'
 import { HashRouter, Routes, Route } from 'react-router-dom'
 import { ProjectProvider } from './context/ProjectContext.tsx';
+import { BoardConfigProvider } from './context/BoardConfigContext.tsx';
 import { Toaster } from 'react-hot-toast';
 import Page from './components/pages/Inicial.tsx';
 import Layout from './components/Layout.tsx';
@@ -21,6 +22,7 @@ import DashDisplay from './components/pages/DashDisplay.tsx';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ProjectProvider>
+      <BoardConfigProvider>
       <HashRouter>
         <Routes>
           {/* Rota inicial sem sidebar */}
@@ -54,6 +56,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           }}
         />
       </HashRouter>
+      </BoardConfigProvider>
     </ProjectProvider>
   </React.StrictMode>,
 )

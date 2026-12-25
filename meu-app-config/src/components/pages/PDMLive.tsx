@@ -4,8 +4,8 @@ import { PdmTabs } from "@/components/PdmTabs";
 import { OutputTestBar, OutputTestControl, useOutputTest } from "@/components/OutputTest";
 import { PdmConnection, usePdmStatus } from "@/components/PdmConnection";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useProject } from "@/context/ProjectContext";
-import type { PDMOutput } from "../data/PDMColumns";
+import { useBoardConfig } from "@/context/BoardConfigContext";
+import { OUTPUT_PINS } from "../../../electron/pdm/config";
 import type { PdmTelemetry } from "../../../electron/pdm/telemetry";
 
 // sw: qual das leituras SW1 a SW4 mede a saída, conforme o esquemático.
@@ -32,8 +32,6 @@ const VDDA_MIN_MV = 3135; // 3,3 V ± 5%
 const VDDA_MAX_MV = 3465;
 const MCU_TEMP_MAX_C = 85;
 
-const normalizePin = (pin: unknown) => String(pin ?? "").replace(/[\s_-]/g, "").toUpperCase();
-
 const formatUptime = (ms: number) => {
     const s = Math.floor(ms / 1000);
     const two = (n: number) => String(n).padStart(2, "0");
@@ -49,18 +47,15 @@ function findAlerts(t: PdmTelemetry): string[] {
 }
 
 export default function PDMLive() {
-    const { projectData } = useProject();
+    const { config } = useBoardConfig();
     const status = usePdmStatus();
     const test = useOutputTest();
     const [telemetry, setTelemetry] = useState<PdmTelemetry | null>(null);
 
     useEffect(() => window.api.onPdmTelemetry(setTelemetry), []);
 
-    // Nome dado na tela Outputs, quando o pino é o mesmo.
-    const projectNames = useMemo(() => {
-        const outputs = Object.values(projectData?.config?.PDM?.output || {}) as PDMOutput[];
-        return new Map(outputs.map((o) => [normalizePin(o.pin), o.nome]));
-    }, [projectData]);
+    // Nome dado na tela Outputs.
+    const projectNames = useMemo(() => new Map<string, string>(config?.outputs.map((o, i) => [OUTPUT_PINS[i], o.name])), [config]);
 
     const live = status?.phase === "live";
     const alerts = live && telemetry ? findAlerts(telemetry) : [];

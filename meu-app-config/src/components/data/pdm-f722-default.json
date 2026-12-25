@@ -1,0 +1,261 @@
+{
+ "inputs": [
+  {
+   "name": "Generic PWM 1 (servos)",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 0,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Generic PWM 2 (ESC)",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 1,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Generic PWM 3",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 2,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Generic PWM 4",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 3,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Generic PWM 5",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 4,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Generic PWM 6",
+   "id": 1553,
+   "extended": false,
+   "type": "uint8",
+   "byte": 5,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "CAN output, bit 2",
+   "id": 1572,
+   "extended": false,
+   "type": "bit",
+   "byte": 2,
+   "bit": 2,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "CAN output, bit 3",
+   "id": 1572,
+   "extended": false,
+   "type": "bit",
+   "byte": 2,
+   "bit": 3,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "CAN output, bit 4",
+   "id": 1572,
+   "extended": false,
+   "type": "bit",
+   "byte": 2,
+   "bit": 4,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "CAN output, bit 5",
+   "id": 1572,
+   "extended": false,
+   "type": "bit",
+   "byte": 2,
+   "bit": 5,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Duty do alternador",
+   "id": 1574,
+   "extended": false,
+   "type": "uint8",
+   "byte": 5,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Rotação",
+   "id": 1520,
+   "extended": false,
+   "type": "uint16",
+   "byte": 6,
+   "bit": 0,
+   "scale": 1,
+   "offset": 0
+  },
+  {
+   "name": "Temperatura da água",
+   "id": 1522,
+   "extended": false,
+   "type": "int16",
+   "byte": 6,
+   "bit": 0,
+   "scale": 0.055555556,
+   "offset": -17.777779
+  },
+  {
+   "name": "Tensão da bateria",
+   "id": 1523,
+   "extended": false,
+   "type": "int16",
+   "byte": 2,
+   "bit": 0,
+   "scale": 0.1,
+   "offset": 0
+  },
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "outputs": [
+  {
+   "conditions": [
+    {
+     "input": 6,
+     "compare": "equal",
+     "on": 1,
+     "off": 0
+    }
+   ],
+   "maxCurrent": 20,
+   "retryDelayMs": 1000,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": 2,
+   "softStart": false,
+   "maxRetry": 15,
+   "maxTimeOvercurrent": 20,
+   "name": "HighCurrent_1"
+  },
+  {
+   "conditions": [
+    {
+     "input": 7,
+     "compare": "equal",
+     "on": 1,
+     "off": 0
+    }
+   ],
+   "maxCurrent": 6,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": 3,
+   "softStart": true,
+   "maxRetry": 15,
+   "maxTimeOvercurrent": 20,
+   "name": "MediumCurrent_2"
+  },
+  {
+   "conditions": [
+    {
+     "input": 8,
+     "compare": "equal",
+     "on": 1,
+     "off": 0
+    }
+   ],
+   "maxCurrent": 20,
+   "retryDelayMs": 1000,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": 4,
+   "softStart": true,
+   "maxRetry": 15,
+   "maxTimeOvercurrent": 20,
+   "name": "BUCK_1"
+  },
+  {
+   "conditions": [
+    {
+     "input": 9,
+     "compare": "equal",
+     "on": 1,
+     "off": 0
+    }
+   ],
+   "maxCurrent": 10,
+   "retryDelayMs": 1000,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": 5,
+   "softStart": true,
+   "maxRetry": 15,
+   "maxTimeOvercurrent": 20,
+   "name": "HighCurrent_2"
+  },
+  {
+   "conditions": [
+    {
+     "input": 10,
+     "compare": "above",
+     "on": 0,
+     "off": 0
+    }
+   ],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "Relé do alternador"
+  }
+ ],
+ "servoInput": 0,
+ "escInput": 1
+}

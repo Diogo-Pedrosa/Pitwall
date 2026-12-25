@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 // Rodar com: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
 import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
 import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, NAME_BYTES } from '../electron/pdm/config.ts';
+import { findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas.
@@ -116,4 +118,24 @@ test('configuração com valor impossível não é cortada, e nome longo é', ()
 test('motivo de a PDM recusar a configuração', () => {
   assert.deepEqual(decodeSaveResult(Buffer.from([2, 36]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída Ventoinha' });
   assert.deepEqual(decodeSaveResult(Buffer.from([9, 0]), CONFIG), { ok: false, reason: 'outputActive' });
+});
+
+test('configuração padrão e valores da Megasquirt passam na conferência', () => {
+  const board = JSON.parse(readFileSync(new URL('../src/components/data/pdm-f722-default.json', import.meta.url), 'utf8')) as BoardConfig;
+  assert.deepEqual(findErrors(board), []);
+  assert.deepEqual(findErrors({ ...board, inputs: [...MEGASQUIRT_SIGNALS, ...board.inputs].slice(0, 32) }), []);
+  assert.deepEqual(decodeConfig(encodeConfig(board)), board);
+});
+
+test('erros e diferenças da configuração', () => {
+  const next = structuredClone(CONFIG);
+  assert.deepEqual(findErrors(next), []);
+  assert.deepEqual(listDifferences(CONFIG, next), []);
+  next.outputs[3].conditions[0].off = 95;
+  next.inputs[1]!.byte = 7;
+  next.escInput = 9;
+  assert.equal(findErrors(next).length, 3);
+  assert.deepEqual(listDifferences(next, CONFIG).map((d) => d.item), ['Saída PC8', 'CAN Input 2', 'ESC']);
+  assert.deepEqual(inputUsers(CONFIG, 31), ['Ventoinha']);
+  assert.ok(sameConfig({ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 }));
 });
