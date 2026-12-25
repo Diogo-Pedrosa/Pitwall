@@ -1,0 +1,108 @@
+# PDM no Pitwall
+
+O Pitwall mostra a PDM ao vivo, testa as saídas, lista as mensagens CAN e muda a configuração gravada na
+placa. O lado do firmware está em `Docs/ARQUITETURA.md`, no
+[repositório da PDM](https://github.com/Formula-CEFAST/PDM_16_STM32F722_Rtos/blob/Config/Docs/ARQUITETURA.md).
+
+## As abas
+
+| Aba | O que faz |
+| --- | --- |
+| Outputs | O que liga cada saída: condições, duty e soft start |
+| Inputs | Tela original, não conversa com a PDM |
+| CAN Inputs | Os valores que a PDM lê da CAN: ID, byte, tipo e escala |
+| Ao vivo | Estado das saídas 10 vezes por segundo, e o modo de teste |
+| CAN ao vivo | A última mensagem recebida de cada ID, até 32 |
+
+![Aba Outputs com uma diferença entre o projeto e a PDM](img/pdm-outputs.png)
+
+![Aba CAN Inputs](img/pdm-can-inputs.png)
+
+## Mudar a configuração
+
+1. Conecte a PDM em qualquer aba. O Pitwall lê a configuração da placa.
+2. Se o projeto ainda não tem configuração da PDM, ele usa a da placa.
+3. Edite em CAN Inputs e Outputs. O quadro no topo mostra o que ficou diferente da placa.
+4. Clique em **Gravar na PDM** para enviar, ou em **Usar a da PDM** para descartar as suas mudanças.
+
+**Salvar o projeto não muda a placa.** Só Gravar na PDM muda, e ela recusa se houver saída ligada. A
+configuração continua depois de um reset.
+
+## Modo de teste
+
+![Aviso antes de ligar o modo de teste](img/pdm-aviso-teste.png)
+
+O modo liga atuadores de verdade, e a PDM ainda não tem proteção de sobrecorrente ativa. O Pitwall repete o
+comando a cada 250 ms. Se ele travar ou o cabo soltar, a PDM volta a obedecer à CAN em 1 s.
+
+## Como o código está dividido
+
+```mermaid
+flowchart LR
+    subgraph R["Telas, em src/"]
+        PAGES["pages/<br/>PDM, CanInputs, PDMLive, PDMCan"]
+        CTX["context/<br/>BoardConfigContext"]
+        LIB["lib/pdmConfig<br/>resumos, diferenças e erros"]
+    end
+    subgraph E["Processo principal, em electron/"]
+        MAIN["main.ts e preload.ts<br/>canais pdm:*"]
+        LINK["pdm/link<br/>porta serial"]
+        FMT["pdm/protocol, telemetry,<br/>commands, config<br/>formato dos bytes"]
+    end
+    PAGES <--> CTX
+    PAGES --> LIB
+    CTX <-->|window.api| MAIN
+    PAGES <-->|window.api| MAIN
+    MAIN <--> LINK
+    LINK --> FMT
+    LINK <-->|"UART, 115200"| PDM["PDM"]
+```
+
+Só o `link.ts` usa a porta serial da PDM. As telas nunca montam bytes.
+
+Cada pedido espera a resposta com o mesmo comando e a mesma sequência. A configuração vai em partes de 240
+bytes, e no fim é lida de volta para conferir ([link.ts](../electron/pdm/link.ts)):
+
+```ts
+const result = decodeSaveResult(response, config);
+if (!result.ok) return result;
+return (await this.readImage())?.equals(image) ? result : { ok: false, reason: 'transfer' };
+```
+
+A configuração fica no arquivo do projeto, em `config.PDM.board`. O padrão da placa está em
+`src/components/data/pdm-f722-default.json`, e há um projeto pronto em `configs/PDM_F722.cefast`.
+
+O formato em [config.ts](../electron/pdm/config.ts) precisa ser igual ao `struct PdmConfig` do firmware.
+Mudou um, mude o outro e a versão nos dois:
+
+```ts
+export const CONFIG_VERSION = 1;
+export const CONFIG_SIZE = 1704;
+```
+
+Um sinal novo da Megasquirt na lista de CAN Inputs é uma linha em
+[pdmConfig.ts](../src/lib/pdmConfig.ts):
+
+```ts
+signal("Rotação", 1520, 6, "uint16"),
+signal("Pressão do coletor", 1522, 2, "int16", 0.1),
+```
+
+## Rodar e testar
+
+Na pasta `meu-app-config`:
+
+```powershell
+npm install
+npm run dev
+npm test
+```
+
+O `npm test` confere os formatos sem precisar da placa.
+
+## O que falta
+
+- Atualizar o firmware pelo Pitwall. Hoje isso é feito pelo `AtualizarPDM`, no repositório da PDM.
+- Gráfico dos últimos 60 s, exportar CSV e instalador.
+- Correntes em ampères. Hoje são contagens do ADC (0 a 4095).
+- Testar com a CAN do carro e com 12 V.
