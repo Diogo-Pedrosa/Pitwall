@@ -1,15 +1,19 @@
 // @see - https://www.electron.build/configuration/configuration
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "YourAppID",
+  "appId": "com.formulacefast.pitwall",
   "asar": true,
-  "productName": "YourAppName",
+  // O serialport ja vem compilado para o Windows.
+  "npmRebuild": false,
+  "productName": "Pitwall",
   "directories": {
     "output": "release/${version}"
   },
   "files": [
     "dist",
-    "dist-electron"
+    "dist-electron",
+    // O Vite ja juntou estas bibliotecas em dist/.
+    "!node_modules/{@mui,@emotion,@radix-ui,lucide-react,recharts,framer-motion,react-dom,react-router,react-router-dom,@tanstack,es-toolkit,@babel}/**"
   ],
   "mac": {
     "target": [
@@ -18,6 +22,8 @@
     "artifactName": "${productName}-Mac-${version}-Installer.${ext}"
   },
   "win": {
+    // Sem certificado: nao assina nem troca o icone do executavel.
+    "signAndEditExecutable": false,
     "target": [
       {
         "target": "nsis",

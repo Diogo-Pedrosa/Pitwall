@@ -125,9 +125,27 @@ npm test
 
 O `npm test` confere os formatos sem precisar da placa.
 
+## Gerar o instalador
+
+Para quem só vai usar o Pitwall, sem Node nem código-fonte. Na pasta `meu-app-config`:
+
+1. Aumente `version` no `package.json`.
+2. Gere:
+
+```powershell
+npm run build
+```
+
+O arquivo sai em `release/<versão>/Pitwall-Windows-<versão>-Setup.exe`. É só ele que precisa ser enviado. A
+primeira vez precisa de internet, para baixar o Electron e o NSIS.
+
+- A instalação é por usuário e não pede administrador. Instalar uma versão nova substitui a antiga.
+- O instalador não tem assinatura digital, então o Windows avisa "editor desconhecido". Clique em
+  **Mais informações** e em **Executar assim mesmo**.
+
 ## O que falta
 
 - Atualizar o firmware pelo Pitwall. Hoje isso é feito pelo `AtualizarPDM`, no repositório da PDM.
-- Gráfico dos últimos 60 s, exportar CSV e instalador.
+- Gráfico dos últimos 60 s e exportar CSV.
 - Correntes em ampères. Hoje são contagens do ADC (0 a 4095).
 - Testar com a CAN do carro e com 12 V.
