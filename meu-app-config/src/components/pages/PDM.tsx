@@ -5,13 +5,12 @@ import { PdmConfigBar } from "@/components/PdmConfigBar";
 import { Field, InputSelect, NumberField, SelectField, TextField } from "@/components/PdmFields";
 import { PdmTabs } from "@/components/PdmTabs";
 import { useBoardConfig } from "@/context/BoardConfigContext";
-import { COMPARE_LABELS, describeOutput, RELAY_PIN } from "@/lib/pdmConfig";
+import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff } from "@/lib/pdmConfig";
 import { MAX_CONDITIONS, OUTPUT_PINS, type BoardCondition, type BoardConfig, type BoardOutput } from "../../../electron/pdm/config";
 
 const FIXED_OUTPUTS = [
     { pins: "PB12 (BUCK_2)", rule: "Liga junto com o PB14." },
     { pins: "PB15 (MediumCurrent_1)", rule: "Sempre desligada." },
-    { pins: "PB13, PA8, PA9, PA10, PC11", rule: "Sempre ligadas." },
 ];
 
 export default function PDM() {
@@ -59,8 +58,11 @@ export default function PDM() {
 
 function OutputCard({ config, index, output, onChange }: { config: BoardConfig; index: number; output: BoardOutput; onChange: (output: BoardOutput) => void }) {
     const pin = OUTPUT_PINS[index];
-    const relay = pin === RELAY_PIN;
+    const onOff = isOnOff(index);
+    const alwaysOn = isAlwaysOn(index);
+    const conditional = output.conditions.length > 0;
     const firstInput = config.inputs.findIndex(Boolean);
+    const newCondition: BoardCondition = { input: firstInput, compare: "above", on: 0, off: 0 };
     const setCondition = (n: number, change: Partial<BoardCondition>) =>
         onChange({ ...output, conditions: output.conditions.map((c, i) => (i === n ? { ...c, ...change } : c)) });
 
@@ -72,7 +74,22 @@ function OutputCard({ config, index, output, onChange }: { config: BoardConfig; 
                 <p className="text-sm text-zinc-400 basis-full">{describeOutput(config, index)}.</p>
             </div>
 
-            <div className="space-y-2">
+            {alwaysOn && (
+                <div className="space-y-2">
+                    <SelectField
+                        label="Quando fica ligada" value={conditional ? "condition" : "always"}
+                        options={{ always: "Sempre ligada", condition: "Ligar com condição" }}
+                        onChange={(value) => onChange({ ...output, any: false, conditions: value === "always" || firstInput < 0 ? [] : [newCondition] })}
+                    />
+                    {conditional && (
+                        <p className="text-sm text-amber-400">
+                            Fica desligada até a mensagem chegar pela CAN. Não use na saída que alimenta a Megasquirt: sem energia ela não envia a mensagem, e a saída nunca liga.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {(!alwaysOn || conditional) && <div className="space-y-2">
                 {output.conditions.map((condition, n) => {
                     const hasOff = condition.compare === "above" || condition.compare === "below";
                     return (
@@ -96,7 +113,7 @@ function OutputCard({ config, index, output, onChange }: { config: BoardConfig; 
                 <div className="flex flex-wrap items-center gap-3">
                     <Button
                         variant="outline" size="sm" disabled={output.conditions.length >= MAX_CONDITIONS || firstInput < 0}
-                        onClick={() => onChange({ ...output, conditions: [...output.conditions, { input: firstInput, compare: "above", on: 0, off: 0 }] })}
+                        onClick={() => onChange({ ...output, conditions: [...output.conditions, newCondition] })}
                     >
                         <Plus className="mr-2 h-4 w-4" /> Condição
                     </Button>
@@ -107,9 +124,9 @@ function OutputCard({ config, index, output, onChange }: { config: BoardConfig; 
                         />
                     )}
                 </div>
-            </div>
+            </div>}
 
-            {!relay && (
+            {!onOff && (
                 <div className="flex flex-wrap items-end gap-4">
                     <Field label="Duty quando liga (%)">
                         <NumberField value={output.onDuty} onChange={(onDuty) => onChange({ ...output, onDuty })} />
@@ -123,7 +140,7 @@ function OutputCard({ config, index, output, onChange }: { config: BoardConfig; 
                 </div>
             )}
 
-            {!relay && (
+            {!onOff && (
                 <details className="text-sm">
                     <summary className="cursor-pointer text-zinc-400">Sobrecorrente (gravada, mas a proteção ainda não está ativa no firmware)</summary>
                     <div className="flex flex-wrap gap-4 pt-3">

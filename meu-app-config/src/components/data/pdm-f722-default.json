@@ -254,6 +254,66 @@
    "maxRetry": 0,
    "maxTimeOvercurrent": 0,
    "name": "Relé do alternador"
+  },
+  {
+   "conditions": [],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "AlwaysOnB13"
+  },
+  {
+   "conditions": [],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "AlwaysOnA8"
+  },
+  {
+   "conditions": [],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "AlwaysOnA9"
+  },
+  {
+   "conditions": [],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "AlwaysOnA10"
+  },
+  {
+   "conditions": [],
+   "maxCurrent": 0,
+   "retryDelayMs": 0,
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "maxRetry": 0,
+   "maxTimeOvercurrent": 0,
+   "name": "AlwaysOnC11"
   }
  ],
  "servoInput": 0,

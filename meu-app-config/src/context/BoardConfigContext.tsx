@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { usePdmStatus } from "@/components/PdmConnection";
 import { useProject } from "@/context/ProjectContext";
 import { errorText, sameConfig } from "@/lib/pdmConfig";
 import type { PdmStatus } from "../../electron/pdm/link";
-import type { BoardConfig, SaveResult } from "../../electron/pdm/config";
+import { upgradeConfig, type BoardConfig, type SaveResult } from "../../electron/pdm/config";
 
 interface BoardConfigValue {
   config: BoardConfig | null;           // a do projeto, que as telas editam
@@ -34,7 +34,8 @@ export function BoardConfigProvider({ children }: { children: ReactNode }) {
   const [board, setBoard] = useState<BoardConfig | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const config: BoardConfig | null = projectData?.config?.PDM?.board ?? null;
+  const saved: BoardConfig | undefined = projectData?.config?.PDM?.board;
+  const config = useMemo(() => (saved ? upgradeConfig(saved) : null), [saved]);
   const configRef = useRef(config);
   configRef.current = config;
 

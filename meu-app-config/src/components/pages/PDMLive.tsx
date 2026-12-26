@@ -21,11 +21,11 @@ const PWM_OUTPUTS = [
 const ON_OFF_OUTPUTS = [
     { pin: "PB12", name: "BUCK_2" },
     { pin: "PC12", name: "Relé do alternador" },
-    { pin: "PB13", name: "AlwaysOn" },
-    { pin: "PA8", name: "AlwaysOn" },
-    { pin: "PA9", name: "AlwaysOn" },
-    { pin: "PA10", name: "AlwaysOn" },
-    { pin: "PC11", name: "AlwaysOn" },
+    { pin: "PB13", name: "AlwaysOnB13" },
+    { pin: "PA8", name: "AlwaysOnA8" },
+    { pin: "PA9", name: "AlwaysOnA9" },
+    { pin: "PA10", name: "AlwaysOnA10" },
+    { pin: "PC11", name: "AlwaysOnC11" },
 ] as const;
 
 const VDDA_MIN_MV = 3135; // 3,3 V ± 5%

@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
 import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
-import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, parseVersion } from '../electron/pdm/config.ts';
-import { findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, sameConfig } from '../src/lib/pdmConfig.ts';
+import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, OUTPUT_PINS, parseVersion, upgradeConfig } from '../electron/pdm/config.ts';
+import { describeOutput, findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas.
@@ -89,10 +89,11 @@ const CONFIG: BoardConfig = {
   inputs: Array.from({ length: 32 }, (_, i) => (i === 1
     ? { name: 'Temperatura da água', id: 1522, extended: false, type: 'int16', byte: 6, bit: 0, scale: 0.1, offset: -17.5 }
     : i === 31 ? { name: '', id: 0x18ff1234, extended: true, type: 'bit', byte: 2, bit: 7, scale: 1, offset: 0 } : null)),
-  outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé'].map((name, i) => ({
-    name, any: i === 1, onDuty: 100 - i, dutyInput: i === 4 ? null : 1, softStart: i !== 0,
+  outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé', 'B13', 'A8', 'Bomba', 'A10', 'C11'].map((name, i) => ({
+    name, any: i === 1, onDuty: 100 - i, dutyInput: i >= 4 ? null : 1, softStart: i !== 0,
     maxCurrent: 6.5, retryDelayMs: 1000, maxRetry: 15, maxTimeOvercurrent: 20,
-    conditions: i === 3 ? [{ input: 1, compare: 'above', on: 90, off: 85.3 }, { input: 31, compare: 'equal', on: 1, off: 0 }] : [],
+    conditions: i === 3 ? [{ input: 1, compare: 'above', on: 90, off: 85.3 }, { input: 31, compare: 'equal', on: 1, off: 0 }]
+      : i === 7 ? [{ input: 1, compare: 'below', on: 10, off: 12 }] : [],
   })),
   servoInput: 1,
   escInput: null,
@@ -100,7 +101,7 @@ const CONFIG: BoardConfig = {
 
 test('configuração vai e volta igual', () => {
   const p = encodeConfig(CONFIG);
-  assert.equal(p.length, 1704);
+  assert.equal(p.length, 2124);
   assert.deepEqual(decodeConfig(p), CONFIG);
   assert.equal(p.readUInt32LE(31 * 40), 0x98ff1234);
   assert.deepEqual([...p.subarray(-4)], [1, 255, 0, 0]);
@@ -117,6 +118,8 @@ test('configuração com valor impossível não é cortada, e nome longo é', ()
 
 test('motivo de a PDM recusar a configuração', () => {
   assert.deepEqual(decodeSaveResult(Buffer.from([2, 36]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída Ventoinha' });
+  assert.deepEqual(decodeSaveResult(Buffer.from([2, 42]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída C11' });
+  assert.deepEqual(decodeSaveResult(Buffer.from([2, 43]), CONFIG), { ok: false, reason: 'invalid', item: 'Servos e ESC' });
   assert.deepEqual(decodeSaveResult(Buffer.from([9, 0]), CONFIG), { ok: false, reason: 'outputActive' });
 });
 
@@ -141,6 +144,16 @@ test('versão salva em arquivo volta igual, e arquivo errado é recusado', () =>
     change((f) => { f.config.outputs[3].conditions[0].compare = 'maior'; }), change((f) => { delete f.config.outputs[0].onDuty; })]) {
     assert.throws(() => parseVersion(bad), /não tem uma configuração/);
   }
+});
+
+test('configuração antiga ganha as AlwaysOn sempre ligadas', () => {
+  const board = JSON.parse(readFileSync(new URL('../src/components/data/pdm-f722-default.json', import.meta.url), 'utf8')) as BoardConfig;
+  const old = { ...board, outputs: board.outputs.slice(0, 5) };
+  assert.ok(sameConfig(upgradeConfig(old), board));
+  assert.equal(upgradeConfig(board), board);
+  assert.ok(sameConfig(parseVersion(JSON.stringify({ type: 'pdm-config', version: 1, config: old })), board));
+  assert.deepEqual(OUTPUT_PINS.map((_, i) => describeOutput(board, i)).slice(5), Array(5).fill('Sempre ligada'));
+  assert.equal(describeOutput(CONFIG, 7), 'Liga se Temperatura da água menor que 10 (até voltar a 12)');
 });
 
 test('erros e diferenças da configuração', () => {

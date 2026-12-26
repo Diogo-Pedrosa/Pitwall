@@ -8,7 +8,7 @@ placa. O lado do firmware está em `Docs/ARQUITETURA.md`, no
 
 | Aba | O que faz |
 | --- | --- |
-| Outputs | O que liga cada saída: condições, duty e soft start |
+| Outputs | O que liga cada saída: condições, duty e soft start. Também as AlwaysOn |
 | Inputs | Tela original, não conversa com a PDM |
 | CAN Inputs | Os valores que a PDM lê da CAN: ID, byte, tipo e escala |
 | Ao vivo | Estado das saídas 10 vezes por segundo, e o modo de teste |
@@ -27,6 +27,27 @@ placa. O lado do firmware está em `Docs/ARQUITETURA.md`, no
 
 **Salvar o projeto não muda a placa.** Só Gravar na PDM muda, e ela recusa se houver saída ligada. A
 configuração continua depois de um reset.
+
+### Guardar versões
+
+**Salvar versão** guarda a configuração do projeto em um arquivo `.json`, por exemplo `pdm-chuva.json`.
+**Abrir versão** troca a do projeto pela do arquivo, depois de confirmar, e o quadro mostra o que muda em
+relação à placa. Ela também abre um projeto `.cefast` e usa só a parte da PDM. Nos dois casos, a placa só
+muda com Gravar na PDM.
+
+### AlwaysOn com condição
+
+![Uma AlwaysOn ligada por condição](img/pdm-always-on.png)
+
+PB13, PA8, PA9, PA10 e PC11 ficam sempre ligadas, ou ligam com condição. Com condição, a saída fica desligada
+até a mensagem chegar pela CAN. **Não use na saída que alimenta a Megasquirt.**
+
+Projetos e versões antigos, sem as AlwaysOn, abrem com elas sempre ligadas
+([config.ts](../electron/pdm/config.ts)):
+
+```ts
+if (config.outputs.length !== FIRST_ALWAYS_ON) return config;
+```
 
 ## Modo de teste
 
@@ -76,8 +97,8 @@ O formato em [config.ts](../electron/pdm/config.ts) precisa ser igual ao `struct
 Mudou um, mude o outro e a versão nos dois:
 
 ```ts
-export const CONFIG_VERSION = 1;
-export const CONFIG_SIZE = 1704;
+export const CONFIG_VERSION = 2;
+export const CONFIG_SIZE = 2124;
 ```
 
 Um sinal novo da Megasquirt na lista de CAN Inputs é uma linha em

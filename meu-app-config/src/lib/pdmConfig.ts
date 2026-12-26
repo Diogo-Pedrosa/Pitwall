@@ -1,8 +1,10 @@
 import {
-  MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput,
+  FIRST_ALWAYS_ON, MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput,
 } from "../../electron/pdm/config.ts";
 
-export const RELAY_PIN = "PC12"; // só liga e desliga, sem duty
+// O relé e as AlwaysOn só ligam e desligam, sem duty.
+export const isOnOff = (index: number) => index >= OUTPUT_PINS.indexOf("PC12");
+export const isAlwaysOn = (index: number) => index >= FIRST_ALWAYS_ON;
 
 export const TYPE_LABELS: Record<BoardInput["type"], string> = {
   bit: "1 bit", uint8: "8 bits", int8: "8 bits com sinal", uint16: "16 bits", int16: "16 bits com sinal",
@@ -47,19 +49,18 @@ function describeCondition(config: BoardConfig, c: BoardCondition) {
 
 export function describeOutput(config: BoardConfig, index: number): string {
   const output = config.outputs[index];
-  const relay = OUTPUT_PINS[index] === RELAY_PIN;
   const conditions = output.conditions.map((c) => describeCondition(config, c)).join(output.any ? " ou " : " e ");
   const parts = [];
-  if (conditions) parts.push(`Liga${relay ? "" : ` com ${output.onDuty}%`} se ${conditions}`);
+  if (conditions) parts.push(`Liga${isOnOff(index) ? "" : ` com ${output.onDuty}%`} se ${conditions}`);
   if (output.dutyInput !== null) parts.push(`${conditions ? "senão, " : ""}duty de ${inputName(config, output.dutyInput)}`);
-  return parts.join("; ") || "Sempre desligada";
+  return parts.join("; ") || (isAlwaysOn(index) ? "Sempre ligada" : "Sempre desligada");
 }
 
 const describeInput = (input: BoardInput | null) => (input
   ? `${input.name}: ${signalPlace(input)}, ${TYPE_LABELS[input.type]}, × ${numberText(input.scale)} + ${numberText(input.offset)}`
   : "vazia");
 
-const describeSettings = (o: BoardOutput) =>
+const describeSettings = (o: BoardOutput, index: number) => isOnOff(index) ? o.name :
   `${o.name}, soft start ${o.softStart ? "sim" : "não"}, ${numberText(o.maxCurrent)} A, ${o.retryDelayMs} ms, ${o.maxRetry} tentativas, tempo ${o.maxTimeOvercurrent}`;
 
 // Não depende da ordem dos campos no arquivo.
@@ -80,7 +81,7 @@ export function listDifferences(project: BoardConfig, board: BoardConfig): Diffe
   project.outputs.forEach((output, i) => {
     if (sameConfig(output, board.outputs[i])) return;
     const logic = [describeOutput(project, i), describeOutput(board, i)];
-    const settings = [describeSettings(output), describeSettings(board.outputs[i])];
+    const settings = [describeSettings(output, i), describeSettings(board.outputs[i], i)];
     if (logic[0] !== logic[1]) add(`Saída ${OUTPUT_PINS[i]}`, logic[0], logic[1]);
     if (settings[0] !== settings[1] || logic[0] === logic[1]) add(`Ajustes da ${OUTPUT_PINS[i]}`, settings[0], settings[1]);
   });
