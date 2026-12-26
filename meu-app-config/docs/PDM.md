@@ -4,6 +4,9 @@ O Pitwall mostra a PDM ao vivo, testa as saídas, lista as mensagens CAN e muda 
 placa. O lado do firmware está em `Docs/ARQUITETURA.md`, no
 [repositório da PDM](https://github.com/Formula-CEFAST/PDM_16_STM32F722_Rtos/blob/Config/Docs/ARQUITETURA.md).
 
+Para ligar outro módulo ao Pitwall, como a MAQ, siga o
+[guia](https://github.com/Formula-CEFAST/PDM_16_STM32F722_Rtos/blob/Config/Docs/GUIA_OUTRO_MODULO.md).
+
 ## As abas
 
 | Aba | O que faz |
