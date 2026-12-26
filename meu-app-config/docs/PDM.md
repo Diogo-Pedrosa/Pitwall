@@ -82,7 +82,8 @@ flowchart LR
     LINK <-->|"UART, 115200"| PDM["PDM"]
 ```
 
-Só o `link.ts` usa a porta serial da PDM. As telas nunca montam bytes.
+Só o `link.ts` usa a porta serial da PDM. As telas nunca montam bytes. Os componentes que só a PDM usa ficam em
+`src/components/pdm/`.
 
 Cada pedido espera a resposta com o mesmo comando e a mesma sequência. A configuração vai em partes de 240
 bytes, e no fim é lida de volta para conferir ([link.ts](../electron/pdm/link.ts)):

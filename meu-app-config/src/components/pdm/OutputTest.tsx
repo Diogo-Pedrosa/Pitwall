@@ -5,7 +5,7 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { OutputTestDuty, OutputTestResult } from "../../electron/pdm/commands";
+import type { OutputTestDuty, OutputTestResult } from "../../../electron/pdm/commands";
 
 const REPEAT_MS = 250; // a PDM sai do modo de teste após 1 s sem comando
 

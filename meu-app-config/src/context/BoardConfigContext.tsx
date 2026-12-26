@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
-import { usePdmStatus } from "@/components/PdmConnection";
+import { usePdmStatus } from "@/components/pdm/PdmConnection";
 import { useProject } from "@/context/ProjectContext";
 import { errorText, sameConfig } from "@/lib/pdmConfig";
 import type { PdmStatus } from "../../electron/pdm/link";

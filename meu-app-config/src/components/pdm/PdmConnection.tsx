@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plug, PlugZap, RefreshCcw, ScanSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { PdmStatus } from "../../electron/pdm/link";
+import type { PdmStatus } from "../../../electron/pdm/link";
 
 type Port = { path: string; friendlyName?: string; pnpId?: string; manufacturer?: string };
 

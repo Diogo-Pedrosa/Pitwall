@@ -11,7 +11,7 @@ import {
     TableRow
 } from "@/components/ui/table";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { PdmTabs } from "@/components/PdmTabs";
+import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { Button } from "@/components/ui/button";
 import { StatusCard } from "@/components/ui/status-card";
 import { MetricDisplay } from "@/components/ui/metric-display";

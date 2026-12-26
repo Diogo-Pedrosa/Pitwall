@@ -7,11 +7,11 @@ import {
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PdmConnection } from "@/components/PdmConnection";
+import { PdmConnection } from "@/components/pdm/PdmConnection";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { errorText, findErrors, listDifferences, sameConfig } from "@/lib/pdmConfig";
 import defaultConfig from "@/components/data/pdm-f722-default.json";
-import type { BoardConfig } from "../../electron/pdm/config";
+import type { BoardConfig } from "../../../electron/pdm/config";
 
 const today = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD
 

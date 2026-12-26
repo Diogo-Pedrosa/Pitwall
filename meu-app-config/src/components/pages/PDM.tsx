@@ -1,9 +1,9 @@
 import { Plus, Trash2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PdmConfigBar } from "@/components/PdmConfigBar";
-import { Field, InputSelect, NumberField, SelectField, TextField } from "@/components/PdmFields";
-import { PdmTabs } from "@/components/PdmTabs";
+import { PdmConfigBar } from "@/components/pdm/PdmConfigBar";
+import { Field, InputSelect, NumberField, SelectField, TextField } from "@/components/pdm/PdmFields";
+import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff } from "@/lib/pdmConfig";
 import { MAX_CONDITIONS, OUTPUT_PINS, type BoardCondition, type BoardConfig, type BoardOutput } from "../../../electron/pdm/config";

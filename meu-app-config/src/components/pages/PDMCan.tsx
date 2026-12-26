@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Radio } from "lucide-react";
-import { PdmConnection, usePdmStatus } from "@/components/PdmConnection";
-import { PdmTabs } from "@/components/PdmTabs";
+import { PdmConnection, usePdmStatus } from "@/components/pdm/PdmConnection";
+import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import type { CanMessage } from "../../../electron/pdm/commands";

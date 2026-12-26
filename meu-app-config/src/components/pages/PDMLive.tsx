@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Gauge } from "lucide-react";
-import { PdmTabs } from "@/components/PdmTabs";
-import { OutputTestBar, OutputTestControl, useOutputTest } from "@/components/OutputTest";
-import { PdmConnection, usePdmStatus } from "@/components/PdmConnection";
+import { PdmTabs } from "@/components/pdm/PdmTabs";
+import { OutputTestBar, OutputTestControl, useOutputTest } from "@/components/pdm/OutputTest";
+import { PdmConnection, usePdmStatus } from "@/components/pdm/PdmConnection";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { OUTPUT_PINS } from "../../../electron/pdm/config";

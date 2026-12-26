@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Plus, Radio, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PdmConfigBar } from "@/components/PdmConfigBar";
-import { NumberField, SelectField, TextField } from "@/components/PdmFields";
-import { PdmTabs } from "@/components/PdmTabs";
+import { PdmConfigBar } from "@/components/pdm/PdmConfigBar";
+import { NumberField, SelectField, TextField } from "@/components/pdm/PdmFields";
+import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { inputUsers, MEGASQUIRT_SIGNALS, signalPlace, TYPE_LABELS } from "@/lib/pdmConfig";

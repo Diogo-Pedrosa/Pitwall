@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { signalPlace } from "@/lib/pdmConfig";
-import type { BoardInput } from "../../electron/pdm/config";
+import type { BoardInput } from "../../../electron/pdm/config";
 
 const FIELD = "bg-zinc-950 border border-zinc-800 rounded-md px-2 py-1.5 text-sm text-zinc-100 outline-none focus:border-red-600";
 
