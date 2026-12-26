@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { SerialPort, ReadlineParser } from 'serialport';
 import { PdmLink } from './pdm/link';
-import type { BoardConfig } from './pdm/config';
+import { encodeVersion, parseVersion, type BoardConfig } from './pdm/config';
 import type { OutputTestAction, OutputTestDuty } from './pdm/commands';
 
 // --- Workaround for ESM __dirname ---
@@ -233,6 +233,25 @@ ipcMain.handle('pdm:outputTest', (_, action: OutputTestAction, duty: OutputTestD
 ipcMain.handle('pdm:canList', () => pdmLink.canList());
 ipcMain.handle('pdm:readConfig', () => pdmLink.readConfig());
 ipcMain.handle('pdm:saveConfig', (_, config: BoardConfig) => pdmLink.saveConfig(config));
+ipcMain.handle('pdm:saveVersion', async (_, config: BoardConfig, name: string) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow!, {
+    title: 'Salvar versão da configuração da PDM',
+    defaultPath: name,
+    filters: [{ name: 'Versão da PDM', extensions: ['json'] }],
+  });
+  if (canceled || !filePath) return null;
+  await fs.writeFile(filePath, encodeVersion(config), 'utf-8');
+  return path.basename(filePath);
+});
+ipcMain.handle('pdm:openVersion', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow!, {
+    title: 'Abrir versão da configuração da PDM',
+    properties: ['openFile'],
+    filters: [{ name: 'Versão da PDM ou projeto', extensions: ['json', 'cefast'] }],
+  });
+  if (canceled) return null;
+  return { name: path.basename(filePaths[0]), config: parseVersion(await fs.readFile(filePaths[0], 'utf-8')) };
+});
 ipcMain.handle('pdm:disconnect', () => pdmLink.close());
 
 // --- CLEANUP ---

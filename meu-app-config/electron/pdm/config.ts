@@ -143,11 +143,10 @@ export function encodeConfig(config: BoardConfig): Buffer {
     for (let n = 0; n < MAX_CONDITIONS; n++) {
       const c = at + n * 12;
       const condition = output.conditions[n];
-      writeBytes(p, c + 8, [condition ? condition.input : NO_INPUT]);
+      writeBytes(p, c + 8, condition ? [condition.input, COMPARES.indexOf(condition.compare)] : [NO_INPUT]);
       if (!condition) continue;
       p.writeFloatLE(condition.on, c);
       p.writeFloatLE(condition.off, c + 4);
-      p[c + 9] = COMPARES.indexOf(condition.compare);
     }
     p.writeFloatLE(output.maxCurrent, at + 48);
     p.writeUInt16LE(output.retryDelayMs, at + 52);
@@ -158,6 +157,24 @@ export function encodeConfig(config: BoardConfig): Buffer {
   const end = OUTPUTS_OFFSET + OUTPUT_PINS.length * OUTPUT_SIZE;
   writeBytes(p, end, [config.servoInput ?? NO_INPUT, config.escInput ?? NO_INPUT]);
   return p;
+}
+
+// Arquivo de "Salvar versão": só a configuração da PDM.
+export const encodeVersion = (config: BoardConfig) =>
+  JSON.stringify({ type: 'pdm-config', version: CONFIG_VERSION, config }, null, 2);
+
+// Aceita também um projeto .cefast. Lança erro se faltar algum campo.
+export function parseVersion(text: string): BoardConfig {
+  let config: BoardConfig | undefined;
+  try {
+    const file = JSON.parse(text);
+    if (file.version > CONFIG_VERSION) throw new RangeError();
+    config = file.config?.PDM?.board ?? file.config;
+    if (config!.inputs.length !== MAX_INPUTS || config!.outputs.length !== OUTPUT_PINS.length) throw new Error();
+    return decodeConfig(encodeConfig(config!));
+  } catch {
+    throw new Error('Este arquivo não tem uma configuração da PDM que este Pitwall consiga ler.');
+  }
 }
 
 export function decodeSaveResult(payload: Buffer, config: BoardConfig): SaveResult {

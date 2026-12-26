@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import toast from "react-hot-toast";
 import { usePdmStatus } from "@/components/PdmConnection";
 import { useProject } from "@/context/ProjectContext";
-import { sameConfig } from "@/lib/pdmConfig";
+import { errorText, sameConfig } from "@/lib/pdmConfig";
 import type { PdmStatus } from "../../electron/pdm/link";
 import type { BoardConfig, SaveResult } from "../../electron/pdm/config";
 
@@ -50,7 +50,7 @@ export function BoardConfigProvider({ children }: { children: ReactNode }) {
       setReadError(next ? null : "A PDM não enviou a configuração. O firmware pode ser antigo.");
       return next;
     } catch (error) {
-      setReadError(String((error as Error).message).replace(/^Error invoking remote method '[^']*': (Error: )?/, ""));
+      setReadError(errorText(error));
       return null;
     }
   }, []);

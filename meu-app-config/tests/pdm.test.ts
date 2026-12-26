@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
 import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
-import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, NAME_BYTES } from '../electron/pdm/config.ts';
+import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, parseVersion } from '../electron/pdm/config.ts';
 import { findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
@@ -125,6 +125,22 @@ test('configuração padrão e valores da Megasquirt passam na conferência', ()
   assert.deepEqual(findErrors(board), []);
   assert.deepEqual(findErrors({ ...board, inputs: [...MEGASQUIRT_SIGNALS, ...board.inputs].slice(0, 32) }), []);
   assert.deepEqual(decodeConfig(encodeConfig(board)), board);
+});
+
+test('versão salva em arquivo volta igual, e arquivo errado é recusado', () => {
+  assert.deepEqual(parseVersion(encodeVersion(CONFIG)), CONFIG);
+  const project = readFileSync(new URL('../configs/PDM_F722.cefast', import.meta.url), 'utf8');
+  assert.deepEqual(parseVersion(project), JSON.parse(project).config.PDM.board);
+  const change = (edit: (file: any) => void) => {
+    const file = JSON.parse(encodeVersion(CONFIG));
+    edit(file);
+    return JSON.stringify(file);
+  };
+  for (const bad of ['', '{}', 'null', '{"config":{"PDM":{"output":{}}}}',
+    change((f) => { f.version = 99; }), change((f) => f.config.inputs.push(null)), change((f) => f.config.outputs.pop()),
+    change((f) => { f.config.outputs[3].conditions[0].compare = 'maior'; }), change((f) => { delete f.config.outputs[0].onDuty; })]) {
+    assert.throws(() => parseVersion(bad), /não tem uma configuração/);
+  }
 });
 
 test('erros e diferenças da configuração', () => {

@@ -66,6 +66,10 @@ const describeSettings = (o: BoardOutput) =>
 const canonical = (value: unknown) => JSON.stringify(value, (_, v) =>
   (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 
+// O Electron põe um prefixo em inglês nos erros do processo principal.
+export const errorText = (error: unknown) =>
+  String((error as Error).message).replace(/^Error invoking remote method '[^']*': (Error: )?/, "");
+
 export const sameConfig = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 
 export interface Difference { item: string; project: string; board: string }

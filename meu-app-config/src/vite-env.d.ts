@@ -26,6 +26,8 @@ declare global {
       getPdmCanList: () => Promise<{ full: boolean; messages: import('../electron/pdm/commands').CanMessage[] } | null>;
       readPdmConfig: () => Promise<import('../electron/pdm/config').BoardConfig | null>;
       savePdmConfig: (config: import('../electron/pdm/config').BoardConfig) => Promise<import('../electron/pdm/config').SaveResult>;
+      savePdmVersion: (config: import('../electron/pdm/config').BoardConfig, name: string) => Promise<string | null>;
+      openPdmVersion: () => Promise<{ name: string; config: import('../electron/pdm/config').BoardConfig } | null>;
       disconnectPdm: () => Promise<void>;
       onPdmStatus: (callback: (status: import('../electron/pdm/link').PdmStatus) => void) => (() => void);
       onPdmTelemetry: (callback: (telemetry: import('../electron/pdm/telemetry').PdmTelemetry) => void) => (() => void);

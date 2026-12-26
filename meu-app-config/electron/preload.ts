@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('api', {
   getPdmCanList: () => ipcRenderer?.invoke('pdm:canList'),
   readPdmConfig: () => ipcRenderer?.invoke('pdm:readConfig'),
   savePdmConfig: (config: any) => ipcRenderer?.invoke('pdm:saveConfig', config),
+  savePdmVersion: (config: any, name: string) => ipcRenderer?.invoke('pdm:saveVersion', config, name),
+  openPdmVersion: () => ipcRenderer?.invoke('pdm:openVersion'),
   disconnectPdm: () => ipcRenderer?.invoke('pdm:disconnect'),
   onPdmStatus: (callback: (status: any) => void) => {
     const handler = (_: any, status: any) => callback(status);
