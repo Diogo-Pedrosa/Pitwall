@@ -97,8 +97,26 @@ return null;
 | `sem identificação` | A PDM não respondeu: o firmware é de antes desse comando. O resto funciona igual |
 
 Testado em 28/12/2026 com a placa de bancada no firmware antigo (`sem identificação`, 59 pacotes, 0 perdidos) e
-com uma PDM simulada (`1.0.0`, `607065f + mudanças sem commit`, `28/12/2026`). Falta ler a versão de uma placa
-com o firmware novo.
+com uma PDM simulada (`1.0.0`, `607065f + mudanças sem commit`, `28/12/2026`). Com o firmware `34b96a1` gravado na
+placa: `1.0.0`, `34b96a1`, `28/12/2026`.
+
+## Tarefa travada
+
+A PDM confere sozinha se as saídas, os servos e a leitura de corrente continuam rodando. Se uma parar, aparece um
+aviso vermelho no topo de Ao vivo com o nome dela. O quadro **Placa** mostra também se a mensagem 102 está saindo na
+CAN. A PDM só avisa: para destravar, desligue e ligue com o carro parado.
+
+O Pitwall pergunta a cada segundo ([heartbeat.ts](../electron/pdm/heartbeat.ts)):
+
+```ts
+return { stopped: names(p[1]), stoppedBefore: names(p[2] & ~p[1]), can: CAN_STATES[p[3]] };
+```
+
+Se a PDM travar inteira, ela não responde e aparece "Sem resposta da PDM". Com um firmware anterior, essas linhas
+não aparecem.
+
+Testado em 28/12/2026 com uma PDM simulada, que mostrou o aviso da tarefa de saídas, e com a placa de bancada no
+firmware 1.0.0, sem a vigia: 57 pacotes, 0 perdidos. Falta a placa com o firmware novo.
 
 ## Modo de teste
 

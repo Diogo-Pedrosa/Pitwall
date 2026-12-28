@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('api', {
   pdmProtection: (action: string, outputs: number[]) => ipcRenderer?.invoke('pdm:protection', action, outputs),
   getPdmCanList: () => ipcRenderer?.invoke('pdm:canList'),
   readPdmVersion: () => ipcRenderer?.invoke('pdm:readVersion'),
+  readPdmHeartbeat: () => ipcRenderer?.invoke('pdm:readHeartbeat'),
   readPdmConfig: () => ipcRenderer?.invoke('pdm:readConfig'),
   savePdmConfig: (config: any) => ipcRenderer?.invoke('pdm:saveConfig', config),
   savePdmVersion: (config: any, name: string) => ipcRenderer?.invoke('pdm:saveVersion', config, name),

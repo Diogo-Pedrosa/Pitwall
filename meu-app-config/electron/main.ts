@@ -233,6 +233,7 @@ ipcMain.handle('pdm:outputTest', (_, action: OutputTestAction, duty: OutputTestD
 ipcMain.handle('pdm:protection', (_, action: ProtectionAction, outputs: number[]) => pdmLink.protection(action, outputs));
 ipcMain.handle('pdm:canList', () => pdmLink.canList());
 ipcMain.handle('pdm:readVersion', () => pdmLink.readVersion());
+ipcMain.handle('pdm:readHeartbeat', () => pdmLink.readHeartbeat());
 ipcMain.handle('pdm:readConfig', () => pdmLink.readConfig());
 ipcMain.handle('pdm:saveConfig', (_, config: BoardConfig) => pdmLink.saveConfig(config));
 ipcMain.handle('pdm:saveVersion', async (_, config: BoardConfig, name: string) => {

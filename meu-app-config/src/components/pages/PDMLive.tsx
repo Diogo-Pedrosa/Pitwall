@@ -8,6 +8,7 @@ import { ProtectionPanel, protectionAlerts } from "@/components/pdm/ProtectionPa
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { OUTPUT_PINS } from "../../../electron/pdm/config";
 import type { PdmTelemetry } from "../../../electron/pdm/telemetry";
+import type { PdmHeartbeat } from "../../../electron/pdm/heartbeat";
 import { describeVersion, type FirmwareVersion } from "../../../electron/pdm/version";
 
 // sw: qual das leituras SW1 a SW4 mede a saída, conforme o esquemático.
@@ -33,6 +34,9 @@ const ON_OFF_OUTPUTS = [
 const VDDA_MIN_MV = 3135; // 3,3 V ± 5%
 const VDDA_MAX_MV = 3465;
 const MCU_TEMP_MAX_C = 85;
+
+const HEARTBEAT_MS = 1000;
+const CAN_102 = { waiting: "ainda não saiu", ok: "saindo", failing: "ninguém confirma" } as const;
 
 const formatUptime = (ms: number) => {
     const s = Math.floor(ms / 1000);
@@ -72,8 +76,25 @@ export default function PDMLive() {
     }, [live]);
     const version = firmware && describeVersion(firmware);
 
+    // null: firmware sem a tarefa vigia, ou ainda sem resposta.
+    const [heartbeat, setHeartbeat] = useState<PdmHeartbeat | null>(null);
+    useEffect(() => {
+        if (!live) return;
+        let current = true;
+        let timer: ReturnType<typeof setTimeout>;
+        const read = async () => {
+            const next = await window.api.readPdmHeartbeat();
+            if (!current) return;
+            setHeartbeat(next);
+            timer = setTimeout(read, HEARTBEAT_MS);
+        };
+        read();
+        return () => { current = false; clearTimeout(timer); };
+    }, [live]);
+
     const nameOf = (pin: string) => projectNames.get(pin) || PWM_OUTPUTS.find((o) => o.pin === pin)?.name || pin;
-    const alerts = live && telemetry ? [...protectionAlerts(telemetry, nameOf), ...findAlerts(telemetry)] : [];
+    const stopped = heartbeat?.stopped.map((task) => `Tarefa travada na PDM: ${task}. Ela não reinicia sozinha: com o carro parado, desligue e ligue a PDM.`) ?? [];
+    const alerts = live && telemetry ? [...stopped, ...protectionAlerts(telemetry, nameOf), ...findAlerts(telemetry)] : [];
 
     // Saídas que o painel controla e que a CAN está mandando ligar.
     const canWillTurnOn = PWM_OUTPUTS
@@ -165,6 +186,15 @@ export default function PDMLive() {
                                 <Row label="Firmware">{version ? version.number : firmware === null ? "sem identificação" : "lendo"}</Row>
                                 {version && <Row label="Commit">{version.commit}</Row>}
                                 {version && <Row label="Compilado em">{version.date}</Row>}
+                                {heartbeat && (
+                                    <>
+                                        <Row label="Tarefas">
+                                            {heartbeat.stopped.length > 0 ? `travada: ${heartbeat.stopped.join(", ")}` : "rodando"}
+                                            {heartbeat.stoppedBefore.length > 0 && ` (já travou: ${heartbeat.stoppedBefore.join(", ")})`}
+                                        </Row>
+                                        <Row label="Mensagem 102 na CAN">{CAN_102[heartbeat.can]}</Row>
+                                    </>
+                                )}
                                 <Row label="VDDA">{(telemetry.vddaMv / 1000).toFixed(3)} V</Row>
                                 <Row label="Temperatura do chip">{telemetry.mcuTempC.toFixed(1)} °C</Row>
                                 <Row label="Tempo ligada">{formatUptime(telemetry.uptimeMs)}</Row>

@@ -7,6 +7,7 @@ import { decodeCanList, decodeOutputTest, encodeOutputTest, encodeProtection } f
 import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, OUTPUT_PINS, parseVersion, upgradeConfig } from '../electron/pdm/config.ts';
 import { countsToAmps, describeOutput, findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, protectionWarnings, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
+import { decodeHeartbeat } from '../electron/pdm/heartbeat.ts';
 import { decodeVersion, describeVersion } from '../electron/pdm/version.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas. É de antes da sobrecorrente,
@@ -90,6 +91,15 @@ test('versão do firmware, com os bytes gerados pelo código da PDM', () => {
 
   assert.equal(decodeVersion(Buffer.concat([cmake, Buffer.from([9])]))?.number, '1.0.0');
   assert.equal(decodeVersion(cmake.subarray(0, 26)), null);
+});
+
+test('tarefa travada', () => {
+  const read = (...bytes: number[]) => decodeHeartbeat(Buffer.from(bytes));
+  assert.deepEqual(read(1, 0, 0, 1), { stopped: [], stoppedBefore: [], can: 'ok' });
+  assert.deepEqual(read(1, 0b001, 0b101, 2), { stopped: ['saídas'], stoppedBefore: ['leitura de corrente'], can: 'failing' });
+  assert.deepEqual(read(1, 0b110, 0b110, 0, 99)?.stopped, ['servos', 'leitura de corrente']);
+  assert.equal(read(1, 0, 0), null);
+  assert.equal(read(1, 0, 0, 7), null);
 });
 
 test('comando do modo de teste', () => {
