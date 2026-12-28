@@ -25,6 +25,7 @@ declare global {
       pdmOutputTest: (action: import('../electron/pdm/commands').OutputTestAction, duty: import('../electron/pdm/commands').OutputTestDuty) => Promise<import('../electron/pdm/commands').OutputTestResult>;
       pdmProtection: (action: import('../electron/pdm/commands').ProtectionAction, outputs: number[]) => Promise<boolean>;
       getPdmCanList: () => Promise<{ full: boolean; messages: import('../electron/pdm/commands').CanMessage[] } | null>;
+      readPdmVersion: () => Promise<import('../electron/pdm/version').FirmwareVersion | null>;
       readPdmConfig: () => Promise<import('../electron/pdm/config').BoardConfig | null>;
       savePdmConfig: (config: import('../electron/pdm/config').BoardConfig) => Promise<import('../electron/pdm/config').SaveResult>;
       savePdmVersion: (config: import('../electron/pdm/config').BoardConfig, name: string) => Promise<string | null>;

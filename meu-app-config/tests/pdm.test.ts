@@ -7,6 +7,7 @@ import { decodeCanList, decodeOutputTest, encodeOutputTest, encodeProtection } f
 import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, OUTPUT_PINS, parseVersion, upgradeConfig } from '../electron/pdm/config.ts';
 import { countsToAmps, describeOutput, findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, protectionWarnings, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
+import { decodeVersion, describeVersion } from '../electron/pdm/version.ts';
 
 // Quadro recebido da placa de bancada, com todas as saídas desligadas. É de antes da sobrecorrente,
 // então o pacote ganha a versão 2 e o bloco dela.
@@ -77,6 +78,18 @@ test('recusa resposta de outro tamanho ou versão', () => {
   assert.throws(() => decodeTelemetry(Buffer.from([1])), /bootloader/);
   assert.throws(() => decodeTelemetry(Buffer.alloc(87, 1)), /outro firmware/);
   assert.throws(() => decodeTelemetry(Buffer.alloc(119, 3)), /versão 3/);
+});
+
+test('versão do firmware, com os bytes gerados pelo código da PDM', () => {
+  const cmake = Buffer.from('0101000001323032362d31322d3238363037303635660000000000', 'hex');
+  assert.deepEqual(decodeVersion(cmake), { number: '1.0.0', commit: '607065f', modified: true, simulated: false, date: '2026-12-28' });
+  assert.deepEqual(describeVersion(decodeVersion(cmake)!), { number: '1.0.0', commit: '607065f + mudanças sem commit', date: '28/12/2026' });
+
+  const cubeIde = Buffer.from('0101020302323032362d31322d3038000000000000000000000000', 'hex');
+  assert.deepEqual(describeVersion(decodeVersion(cubeIde)!), { number: '1.2.3 (teste, corrente simulada)', commit: 'sem commit', date: '08/12/2026' });
+
+  assert.equal(decodeVersion(Buffer.concat([cmake, Buffer.from([9])]))?.number, '1.0.0');
+  assert.equal(decodeVersion(cmake.subarray(0, 26)), null);
 });
 
 test('comando do modo de teste', () => {

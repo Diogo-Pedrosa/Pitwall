@@ -9,12 +9,14 @@ import {
   CONFIG_WRITE_COMMAND, decodeConfig, decodeSaveResult, encodeConfig, SaveResult,
 } from './config';
 import { decodeTelemetry, PdmTelemetry, TELEMETRY_COMMAND } from './telemetry';
+import { decodeVersion, FirmwareVersion, VERSION_COMMAND } from './version';
 
 const BAUD_RATE = 115200;
 const REQUEST_PERIOD_MS = 1000;  // a PDM para de enviar após 3 s sem pedido
 const SILENCE_MS = 1000;         // 10 pacotes seguidos sem chegar
 const PROBE_MS = 1500;
 const RESPONSE_MS = 300;
+const VERSION_TRIES = 3;        // um byte com ruído não pode virar "sem identificação"
 const SAVE_MS = 3000;            // apagar o setor pode levar meio segundo
 
 export interface PdmStatus {
@@ -104,6 +106,15 @@ export class PdmLink {
       messages.push(...page.messages);
       if (page.messages.length === 0 || messages.length >= page.total) return { full: page.full, messages };
     }
+  }
+
+  // null: firmware anterior ao comando de versão, que ignora o pedido.
+  async readVersion(): Promise<FirmwareVersion | null> {
+    for (let i = 0; i < VERSION_TRIES; i++) {
+      const payload = await this.request(VERSION_COMMAND, Buffer.alloc(0));
+      if (payload) return decodeVersion(payload);
+    }
+    return null;
   }
 
   // null: a PDM não respondeu, ou o firmware não tem configuração.

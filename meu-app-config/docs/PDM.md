@@ -75,6 +75,31 @@ e o maior tempo acima do limite, para começar uma medição nova.
 Projetos e versões de antes da sobrecorrente abrem com o padrão do firmware, que só avisa. Deles, só a corrente
 máxima é aproveitada.
 
+## Versão do firmware
+
+Em Ao vivo, o quadro **Placa** mostra a versão, o commit e a data do firmware que está na PDM. O Pitwall pergunta
+cada vez que a PDM começa a responder. São três tentativas, para um byte com ruído não virar "sem identificação"
+([link.ts](../electron/pdm/link.ts)):
+
+```ts
+for (let i = 0; i < VERSION_TRIES; i++) {
+  const payload = await this.request(VERSION_COMMAND, Buffer.alloc(0));
+  if (payload) return decodeVersion(payload);
+}
+return null;
+```
+
+| O que aparece | O que significa |
+| --- | --- |
+| `1.0.0`, `607065f`, `28/12/2026` | Compilado desse commit, nesse dia |
+| `607065f + mudanças sem commit` | O código tinha mudanças que não estão no git |
+| `sem commit` | Compilado no CubeIDE, que não informa o commit |
+| `sem identificação` | A PDM não respondeu: o firmware é de antes desse comando. O resto funciona igual |
+
+Testado em 28/12/2026 com a placa de bancada no firmware antigo (`sem identificação`, 59 pacotes, 0 perdidos) e
+com uma PDM simulada (`1.0.0`, `607065f + mudanças sem commit`, `28/12/2026`). Falta ler a versão de uma placa
+com o firmware novo.
+
 ## Modo de teste
 
 ![Aviso antes de ligar o modo de teste](img/pdm-aviso-teste.png)

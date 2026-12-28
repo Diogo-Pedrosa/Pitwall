@@ -232,6 +232,7 @@ ipcMain.handle('pdm:search', (_, portPaths: string[]) => pdmLink.search(portPath
 ipcMain.handle('pdm:outputTest', (_, action: OutputTestAction, duty: OutputTestDuty) => pdmLink.outputTest(action, duty));
 ipcMain.handle('pdm:protection', (_, action: ProtectionAction, outputs: number[]) => pdmLink.protection(action, outputs));
 ipcMain.handle('pdm:canList', () => pdmLink.canList());
+ipcMain.handle('pdm:readVersion', () => pdmLink.readVersion());
 ipcMain.handle('pdm:readConfig', () => pdmLink.readConfig());
 ipcMain.handle('pdm:saveConfig', (_, config: BoardConfig) => pdmLink.saveConfig(config));
 ipcMain.handle('pdm:saveVersion', async (_, config: BoardConfig, name: string) => {

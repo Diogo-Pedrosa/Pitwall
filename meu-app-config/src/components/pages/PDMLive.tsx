@@ -8,6 +8,7 @@ import { ProtectionPanel, protectionAlerts } from "@/components/pdm/ProtectionPa
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { OUTPUT_PINS } from "../../../electron/pdm/config";
 import type { PdmTelemetry } from "../../../electron/pdm/telemetry";
+import { describeVersion, type FirmwareVersion } from "../../../electron/pdm/version";
 
 // sw: qual das leituras SW1 a SW4 mede a saída, conforme o esquemático.
 // channel: índice da saída nos comandos da CAN e do modo de teste. null: não pode ser comandada.
@@ -59,6 +60,18 @@ export default function PDMLive() {
     const projectNames = useMemo(() => new Map<string, string>(config?.outputs.map((o, i) => [OUTPUT_PINS[i], o.name])), [config]);
 
     const live = status?.phase === "live";
+
+    // undefined: ainda lendo. null: a PDM não respondeu ao comando de versão.
+    const [firmware, setFirmware] = useState<FirmwareVersion | null | undefined>();
+    useEffect(() => {
+        if (!live) return;
+        let current = true;
+        setFirmware(undefined);
+        window.api.readPdmVersion().then((version) => current && setFirmware(version));
+        return () => { current = false; };
+    }, [live]);
+    const version = firmware && describeVersion(firmware);
+
     const nameOf = (pin: string) => projectNames.get(pin) || PWM_OUTPUTS.find((o) => o.pin === pin)?.name || pin;
     const alerts = live && telemetry ? [...protectionAlerts(telemetry, nameOf), ...findAlerts(telemetry)] : [];
 
@@ -149,6 +162,9 @@ export default function PDMLive() {
                                 ))}
                             </Panel>
                             <Panel title="Placa">
+                                <Row label="Firmware">{version ? version.number : firmware === null ? "sem identificação" : "lendo"}</Row>
+                                {version && <Row label="Commit">{version.commit}</Row>}
+                                {version && <Row label="Compilado em">{version.date}</Row>}
                                 <Row label="VDDA">{(telemetry.vddaMv / 1000).toFixed(3)} V</Row>
                                 <Row label="Temperatura do chip">{telemetry.mcuTempC.toFixed(1)} °C</Row>
                                 <Row label="Tempo ligada">{formatUptime(telemetry.uptimeMs)}</Row>
