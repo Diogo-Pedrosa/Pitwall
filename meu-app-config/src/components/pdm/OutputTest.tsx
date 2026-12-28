@@ -131,7 +131,7 @@ export function OutputTestBar({ test, live, canWillTurnOn }: { test: OutputTestS
                                 <ul className="list-disc pl-5 space-y-1">
                                     <li>Motor desligado e carro parado.</li>
                                     <li>Ninguém com a mão perto de ventoinha, bomba ou outro atuador.</li>
-                                    <li>A PDM ainda não tem proteção de sobrecorrente ativa: comece com duty baixo.</li>
+                                    <li>Uma saída que só avisa a sobrecorrente não é cortada: comece com duty baixo.</li>
                                     <li>Ao sair, as saídas voltam a obedecer à CAN.</li>
                                 </ul>
                             </div>

@@ -1,7 +1,8 @@
-// Modo de teste das saídas e lista de mensagens CAN. Formatos em Uart/README.md, no repositório da PDM.
+// Modo de teste das saídas, lista de mensagens CAN e sobrecorrente. Formatos em Uart/README.md, no repositório da PDM.
 
 export const OUTPUT_TEST_COMMAND = 0x11;
 export const CAN_LIST_COMMAND = 0x12;
+export const PROTECTION_COMMAND = 0x16;
 
 const CAN_HEADER_SIZE = 3;
 const CAN_ENTRY_SIZE = 17;
@@ -12,6 +13,9 @@ export type OutputTestDuty = Record<number, number>;
 
 export type OutputTestAction = 'exit' | 'enter' | 'apply';
 export type OutputTestResult = 'ok' | 'notActive' | 'invalid' | 'engineOn' | 'noResponse';
+
+// rearm: religa saídas cortadas. clear: zera pico, avisos e tempo acima do limite.
+export type ProtectionAction = 'rearm' | 'clear';
 
 export interface CanMessage {
   id: number;
@@ -34,6 +38,10 @@ export function encodeOutputTest(action: OutputTestAction, duty: OutputTestDuty)
 export function decodeOutputTest(payload: Buffer): OutputTestResult {
   return (['ok', 'notActive', 'invalid', 'engineOn'] as const)[payload[0]] ?? 'invalid';
 }
+
+// outputs: posição em PROTECTED_PINS.
+export const encodeProtection = (action: ProtectionAction, outputs: number[]) =>
+  Buffer.from([action === 'clear' ? 1 : 0, outputs.reduce((mask, i) => mask | (1 << i), 0)]);
 
 export function decodeCanList(p: Buffer): { total: number; full: boolean; messages: CanMessage[] } {
   if (p.length < CAN_HEADER_SIZE || (p.length - CAN_HEADER_SIZE) % CAN_ENTRY_SIZE !== 0) {

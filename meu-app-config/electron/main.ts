@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { SerialPort, ReadlineParser } from 'serialport';
 import { PdmLink } from './pdm/link';
 import { encodeVersion, parseVersion, type BoardConfig } from './pdm/config';
-import type { OutputTestAction, OutputTestDuty } from './pdm/commands';
+import type { OutputTestAction, OutputTestDuty, ProtectionAction } from './pdm/commands';
 
 // --- Workaround for ESM __dirname ---
 const __filename = fileURLToPath(import.meta.url);
@@ -230,6 +230,7 @@ ipcMain.handle('pdm:getStatus', () => pdmLink.getStatus());
 ipcMain.handle('pdm:connect', (_, portPath: string) => pdmLink.connect(portPath));
 ipcMain.handle('pdm:search', (_, portPaths: string[]) => pdmLink.search(portPaths));
 ipcMain.handle('pdm:outputTest', (_, action: OutputTestAction, duty: OutputTestDuty) => pdmLink.outputTest(action, duty));
+ipcMain.handle('pdm:protection', (_, action: ProtectionAction, outputs: number[]) => pdmLink.protection(action, outputs));
 ipcMain.handle('pdm:canList', () => pdmLink.canList());
 ipcMain.handle('pdm:readConfig', () => pdmLink.readConfig());
 ipcMain.handle('pdm:saveConfig', (_, config: BoardConfig) => pdmLink.saveConfig(config));

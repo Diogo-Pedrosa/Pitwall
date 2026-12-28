@@ -4,6 +4,7 @@ import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { OutputTestBar, OutputTestControl, useOutputTest } from "@/components/pdm/OutputTest";
 import { PdmConnection, usePdmStatus } from "@/components/pdm/PdmConnection";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ProtectionPanel, protectionAlerts } from "@/components/pdm/ProtectionPanel";
 import { useBoardConfig } from "@/context/BoardConfigContext";
 import { OUTPUT_PINS } from "../../../electron/pdm/config";
 import type { PdmTelemetry } from "../../../electron/pdm/telemetry";
@@ -47,7 +48,7 @@ function findAlerts(t: PdmTelemetry): string[] {
 }
 
 export default function PDMLive() {
-    const { config } = useBoardConfig();
+    const { config, board } = useBoardConfig();
     const status = usePdmStatus();
     const test = useOutputTest();
     const [telemetry, setTelemetry] = useState<PdmTelemetry | null>(null);
@@ -58,7 +59,8 @@ export default function PDMLive() {
     const projectNames = useMemo(() => new Map<string, string>(config?.outputs.map((o, i) => [OUTPUT_PINS[i], o.name])), [config]);
 
     const live = status?.phase === "live";
-    const alerts = live && telemetry ? findAlerts(telemetry) : [];
+    const nameOf = (pin: string) => projectNames.get(pin) || PWM_OUTPUTS.find((o) => o.pin === pin)?.name || pin;
+    const alerts = live && telemetry ? [...protectionAlerts(telemetry, nameOf), ...findAlerts(telemetry)] : [];
 
     // Saídas que o painel controla e que a CAN está mandando ligar.
     const canWillTurnOn = PWM_OUTPUTS
@@ -131,9 +133,13 @@ export default function PDMLive() {
                                 </TableBody>
                             </Table>
                             <p className="text-xs text-zinc-400 mt-3">
-                                Corrente, tensão e temperatura estão em contagens do ADC (0 a 4095), ainda não em ampères, volts e °C.
+                                Corrente, tensão e temperatura estão em contagens do ADC (0 a 4095), e não em ampères, volts e °C.
                                 “Ligada” é o comando da PDM: quem confirma que a carga recebeu energia é a corrente.
                             </p>
+                        </Panel>
+
+                        <Panel title="Sobrecorrente">
+                            <ProtectionPanel telemetry={telemetry} board={board} nameOf={nameOf} live={live} />
                         </Panel>
 
                         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

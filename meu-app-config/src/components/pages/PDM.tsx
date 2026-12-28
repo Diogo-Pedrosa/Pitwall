@@ -5,8 +5,8 @@ import { PdmConfigBar } from "@/components/pdm/PdmConfigBar";
 import { Field, InputSelect, NumberField, SelectField, TextField } from "@/components/pdm/PdmFields";
 import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { useBoardConfig } from "@/context/BoardConfigContext";
-import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff } from "@/lib/pdmConfig";
-import { MAX_CONDITIONS, OUTPUT_PINS, type BoardCondition, type BoardConfig, type BoardOutput } from "../../../electron/pdm/config";
+import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff, PROTECTION_LABELS, protectionWarnings } from "@/lib/pdmConfig";
+import { MAX_CONDITIONS, OUTPUT_PINS, RETRY_FOREVER, type BoardCondition, type BoardConfig, type BoardOutput } from "../../../electron/pdm/config";
 
 const FIXED_OUTPUTS = [
     { pins: "PB12 (BUCK_2)", rule: "Liga junto com o PB14." },
@@ -140,17 +140,43 @@ function OutputCard({ config, index, output, onChange }: { config: BoardConfig; 
                 </div>
             )}
 
-            {!onOff && (
-                <details className="text-sm">
-                    <summary className="cursor-pointer text-zinc-400">Sobrecorrente (gravada, mas a proteção ainda não está ativa no firmware)</summary>
-                    <div className="flex flex-wrap gap-4 pt-3">
-                        <Field label="Corrente máxima (A)"><NumberField value={output.maxCurrent} onChange={(maxCurrent) => onChange({ ...output, maxCurrent })} /></Field>
-                        <Field label="Intervalo (ms)"><NumberField value={output.retryDelayMs} onChange={(retryDelayMs) => onChange({ ...output, retryDelayMs })} /></Field>
-                        <Field label="Tentativas"><NumberField value={output.maxRetry} onChange={(maxRetry) => onChange({ ...output, maxRetry })} /></Field>
-                        <Field label="Tempo em sobrecorrente"><NumberField value={output.maxTimeOvercurrent} onChange={(maxTimeOvercurrent) => onChange({ ...output, maxTimeOvercurrent })} /></Field>
-                    </div>
-                </details>
-            )}
+            {!onOff && <ProtectionFields output={output} onChange={onChange} />}
         </section>
+    );
+}
+
+function ProtectionFields({ output, onChange }: { output: BoardOutput; onChange: (output: BoardOutput) => void }) {
+    const forever = output.maxRetry === RETRY_FOREVER;
+    const number = (label: string, field: "maxCurrent" | "ampsPerCount" | "adcZero" | "startMs" | "tripMs" | "retryDelayMs" | "maxRetry", className?: string) => (
+        <Field label={label}>
+            <NumberField value={output[field]} className={className} onChange={(value) => onChange({ ...output, [field]: value })} />
+        </Field>
+    );
+
+    return (
+        <details className="text-sm">
+            <summary className="cursor-pointer text-zinc-400">Sobrecorrente: {PROTECTION_LABELS[output.protection].toLowerCase()}</summary>
+            <div className="space-y-4 pt-3">
+                <div className="flex flex-wrap items-end gap-4">
+                    <Field label="Modo">
+                        <SelectField value={output.protection} options={PROTECTION_LABELS} onChange={(protection) => onChange({ ...output, protection })} />
+                    </Field>
+                    {number("Corrente máxima (A)", "maxCurrent")}
+                    {number("Tempo de partida (ms)", "startMs")}
+                    {number("Tempo até cortar (ms)", "tripMs")}
+                    {number("Espera para religar (ms)", "retryDelayMs")}
+                    {!forever && number("Tentativas", "maxRetry")}
+                    <label className="flex items-center gap-2 pb-1.5">
+                        <Checkbox checked={forever} onCheckedChange={(value) => onChange({ ...output, maxRetry: value === true ? RETRY_FOREVER : 3 })} /> Tentar para sempre
+                    </label>
+                </div>
+                <div className="flex flex-wrap items-end gap-4">
+                    {number("Zero (contagens sem corrente)", "adcZero")}
+                    {number("Ampères por contagem", "ampsPerCount", "w-28")}
+                    <p className="text-xs text-zinc-400 pb-2">Calibração do sensor. O modo que corta a saída só é aceito com ela preenchida.</p>
+                </div>
+                {protectionWarnings(output).map((text) => <p key={text} className="text-amber-400">{text}</p>)}
+            </div>
+        </details>
     );
 }

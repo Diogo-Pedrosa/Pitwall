@@ -161,6 +161,7 @@
  ],
  "outputs": [
   {
+   "name": "HighCurrent_1",
    "conditions": [
     {
      "input": 6,
@@ -169,17 +170,21 @@
      "off": 0
     }
    ],
-   "maxCurrent": 20,
-   "retryDelayMs": 1000,
    "any": false,
    "onDuty": 100,
    "dutyInput": 2,
    "softStart": false,
-   "maxRetry": 15,
-   "maxTimeOvercurrent": 20,
-   "name": "HighCurrent_1"
+   "protection": "warn",
+   "maxCurrent": 20,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 500,
+   "tripMs": 100,
+   "retryDelayMs": 1000,
+   "maxRetry": 3
   },
   {
+   "name": "MediumCurrent_2",
    "conditions": [
     {
      "input": 7,
@@ -188,17 +193,21 @@
      "off": 0
     }
    ],
-   "maxCurrent": 6,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": 3,
    "softStart": true,
-   "maxRetry": 15,
-   "maxTimeOvercurrent": 20,
-   "name": "MediumCurrent_2"
+   "protection": "warn",
+   "maxCurrent": 6,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 1500,
+   "tripMs": 100,
+   "retryDelayMs": 1000,
+   "maxRetry": 255
   },
   {
+   "name": "BUCK_1",
    "conditions": [
     {
      "input": 8,
@@ -207,17 +216,21 @@
      "off": 0
     }
    ],
-   "maxCurrent": 20,
-   "retryDelayMs": 1000,
    "any": false,
    "onDuty": 100,
    "dutyInput": 4,
    "softStart": true,
-   "maxRetry": 15,
-   "maxTimeOvercurrent": 20,
-   "name": "BUCK_1"
+   "protection": "warn",
+   "maxCurrent": 20,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 1500,
+   "tripMs": 100,
+   "retryDelayMs": 1000,
+   "maxRetry": 3
   },
   {
+   "name": "HighCurrent_2",
    "conditions": [
     {
      "input": 9,
@@ -226,17 +239,21 @@
      "off": 0
     }
    ],
-   "maxCurrent": 10,
-   "retryDelayMs": 1000,
    "any": false,
    "onDuty": 100,
    "dutyInput": 5,
    "softStart": true,
-   "maxRetry": 15,
-   "maxTimeOvercurrent": 20,
-   "name": "HighCurrent_2"
+   "protection": "warn",
+   "maxCurrent": 10,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 1500,
+   "tripMs": 100,
+   "retryDelayMs": 1000,
+   "maxRetry": 3
   },
   {
+   "name": "Relé do alternador",
    "conditions": [
     {
      "input": 10,
@@ -245,75 +262,98 @@
      "off": 0
     }
    ],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "Relé do alternador"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   },
   {
+   "name": "AlwaysOnB13",
    "conditions": [],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "AlwaysOnB13"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   },
   {
+   "name": "AlwaysOnA8",
    "conditions": [],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "AlwaysOnA8"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   },
   {
+   "name": "AlwaysOnA9",
    "conditions": [],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "AlwaysOnA9"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   },
   {
+   "name": "AlwaysOnA10",
    "conditions": [],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "AlwaysOnA10"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   },
   {
+   "name": "AlwaysOnC11",
    "conditions": [],
-   "maxCurrent": 0,
-   "retryDelayMs": 0,
    "any": false,
    "onDuty": 100,
    "dutyInput": null,
    "softStart": false,
-   "maxRetry": 0,
-   "maxTimeOvercurrent": 0,
-   "name": "AlwaysOnC11"
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   }
  ],
  "servoInput": 0,

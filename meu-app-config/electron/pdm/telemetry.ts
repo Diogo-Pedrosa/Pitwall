@@ -1,8 +1,22 @@
 // Pacote de telemetria da PDM. A tabela dos campos está em Uart/README.md, no repositório da PDM.
 
 export const TELEMETRY_COMMAND = 0x10;
-const PACKET_VERSION = 1;
-const PACKET_SIZE = 87;
+const PACKET_VERSION = 2;
+const PACKET_SIZE = 119;
+
+// Saídas com proteção de sobrecorrente, na ordem da PDM.
+export const PROTECTED_PINS = ['PC7', 'PC6', 'PB14', 'PC8'] as const;
+export const PROTECTION_STATES = ['normal', 'counting', 'warning', 'cut', 'blocked'] as const;
+const NO_READING = 0x80;
+
+export interface OutputProtection {
+  state: (typeof PROTECTION_STATES)[number];
+  noReading: boolean;          // ligada, mas sem leitura de corrente
+  retries: number;             // tentativas seguidas
+  trips: number;               // vezes que cortou, ou avisou no modo só avisa
+  peak: number;                // contagens do ADC
+  longestMs: number;           // maior tempo seguido acima do limite
+}
 
 // Correntes, tensões e temperaturas das smart switches são contagens do ADC (0 a 4095).
 export interface PdmTelemetry {
@@ -23,6 +37,7 @@ export interface PdmTelemetry {
   canDuty: number[];
   adc1Rejected: number;
   adc2Overruns: number;
+  protection: Record<(typeof PROTECTED_PINS)[number], OutputProtection>;
 }
 
 export function decodeTelemetry(p: Buffer): PdmTelemetry {
@@ -34,6 +49,13 @@ export function decodeTelemetry(p: Buffer): PdmTelemetry {
   }
   const u16 = (offset: number, count: number) => Array.from({ length: count }, (_, i) => p.readUInt16LE(offset + 2 * i));
   const bits = (offset: number, count: number) => Array.from({ length: count }, (_, i) => (p[offset] & (1 << i)) !== 0);
+  const [PC7, PC6, PB14, PC8] = PROTECTED_PINS.map((_, i): OutputProtection => {
+    const at = 87 + 8 * i;
+    return {
+      state: PROTECTION_STATES[p[at] & ~NO_READING] ?? 'normal', noReading: (p[at] & NO_READING) !== 0,
+      retries: p[at + 1], trips: p.readUInt16LE(at + 2), peak: p.readUInt16LE(at + 4), longestMs: p.readUInt16LE(at + 6),
+    };
+  });
   const [PB12, PC12, PA8, PA9, PA10, PB13, PC11] = bits(73, 7);
 
   return {
@@ -54,5 +76,6 @@ export function decodeTelemetry(p: Buffer): PdmTelemetry {
     canDuty: Array.from(p.subarray(75, 83)),
     adc1Rejected: p.readUInt16LE(83),
     adc2Overruns: p.readUInt16LE(85),
+    protection: { PC7, PC6, PB14, PC8 },
   };
 }

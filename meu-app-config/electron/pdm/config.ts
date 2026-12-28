@@ -4,25 +4,30 @@ export const CONFIG_READ_COMMAND = 0x13;
 export const CONFIG_WRITE_COMMAND = 0x14;
 export const CONFIG_SAVE_COMMAND = 0x15;
 
-export const CONFIG_VERSION = 2;
-export const CONFIG_SIZE = 2124;
+export const CONFIG_VERSION = 3;
+export const CONFIG_SIZE = 2244;
 export const CONFIG_CHUNK = 240;
 export const MAX_INPUTS = 32;
 export const MAX_CONDITIONS = 4;
 export const NAME_BYTES = 24;
 
 const INPUT_SIZE = 40;
-const OUTPUT_SIZE = 84;
+const OUTPUT_SIZE = 96;
 const OUTPUTS_OFFSET = MAX_INPUTS * INPUT_SIZE;
 const NO_INPUT = 0xff;
 const EXTENDED_ID = 0x80000000;
 
 export const INPUT_TYPES = ['bit', 'uint8', 'int8', 'uint16', 'int16'] as const;
+// Sobrecorrente: desligada, só avisa, ou corta a saída.
+export const PROTECTIONS = ['off', 'warn', 'protect'] as const;
 export const COMPARES = ['above', 'below', 'equal', 'different'] as const;
 // Na ordem da PDM.
 export const OUTPUT_PINS = ['PC7', 'PC6', 'PB14', 'PC8', 'PC12', 'PB13', 'PA8', 'PA9', 'PA10', 'PC11'] as const;
 // As últimas são as AlwaysOn: sem nenhuma condição, ficam sempre ligadas.
 export const FIRST_ALWAYS_ON = 5;
+// As primeiras têm leitura de corrente e podem ser protegidas.
+export const PROTECTED_OUTPUTS = 4;
+export const RETRY_FOREVER = 255;
 
 // Valor lido da CAN: lido * scale + offset.
 export interface BoardInput {
@@ -51,10 +56,14 @@ export interface BoardOutput {
   onDuty: number;
   dutyInput: number | null;  // duty quando as condições são falsas
   softStart: boolean;
-  maxCurrent: number;
+  protection: (typeof PROTECTIONS)[number];
+  maxCurrent: number;        // A
+  ampsPerCount: number;      // corrente de cada contagem do ADC; 0 = sem calibração
+  adcZero: number;           // contagens lidas sem corrente
+  startMs: number;           // depois de ligar, tolera corrente alta por esse tempo
+  tripMs: number;            // depois da partida, tempo acima do limite até cortar
   retryDelayMs: number;
-  maxRetry: number;
-  maxTimeOvercurrent: number;
+  maxRetry: number;          // RETRY_FOREVER = não desiste
 }
 
 export interface BoardConfig {
@@ -64,12 +73,30 @@ export interface BoardConfig {
   escInput: number | null;
 }
 
+const NO_PROTECTION = {
+  protection: 'off', maxCurrent: 0, ampsPerCount: 0, adcZero: 0, startMs: 0, tripMs: 0, retryDelayMs: 0, maxRetry: 0,
+} as const;
+
+// Até a versão 2 a sobrecorrente não funcionava. Só a corrente máxima é aproveitada, e o resto entra
+// com o padrão do firmware (pdm_config.c).
+function upgradeProtection(old: BoardOutput & { maxTimeOvercurrent?: number }, index: number): BoardOutput {
+  const { maxTimeOvercurrent, ...output } = old;
+  if (maxTimeOvercurrent === undefined) return output;
+  if (index >= PROTECTED_OUTPUTS) return { ...output, ...NO_PROTECTION };
+  return {
+    ...output, protection: 'warn', ampsPerCount: 0, adcZero: 0, startMs: output.softStart ? 1500 : 500, tripMs: 100,
+    retryDelayMs: 1000, maxRetry: OUTPUT_PINS[index] === 'PC6' ? RETRY_FOREVER : 3,
+  };
+}
+
 // A versão 1 da configuração não tinha as AlwaysOn: elas entram sempre ligadas, como eram.
-export function upgradeConfig(config: BoardConfig): BoardConfig {
+export function upgradeConfig(saved: BoardConfig): BoardConfig {
+  const config = saved.outputs.some((o) => 'maxTimeOvercurrent' in o)
+    ? { ...saved, outputs: saved.outputs.map(upgradeProtection) } : saved;
   if (config.outputs.length !== FIRST_ALWAYS_ON) return config;
   const alwaysOn = OUTPUT_PINS.slice(FIRST_ALWAYS_ON).map((pin): BoardOutput => ({
     name: `AlwaysOn${pin.slice(1)}`, conditions: [], any: false, onDuty: 100, dutyInput: null, softStart: false,
-    maxCurrent: 0, retryDelayMs: 0, maxRetry: 0, maxTimeOvercurrent: 0,
+    ...NO_PROTECTION,
   }));
   return { ...config, outputs: [...config.outputs, ...alwaysOn] };
 }
@@ -130,9 +157,12 @@ export function decodeConfig(p: Buffer): BoardConfig {
       });
     }
     return {
-      conditions, maxCurrent: shortFloat(p.readFloatLE(at + 48)), retryDelayMs: p.readUInt16LE(at + 52),
-      any: p[at + 54] === 1, onDuty: p[at + 55], dutyInput: readIndex(p[at + 56]), softStart: p[at + 57] === 1,
-      maxRetry: p[at + 58], maxTimeOvercurrent: p[at + 59], name: readName(p, at + 60),
+      name: readName(p, at + 72), conditions,
+      any: p[at + 64] === 1, onDuty: p[at + 65], dutyInput: readIndex(p[at + 66]), softStart: p[at + 67] === 1,
+      protection: PROTECTIONS[p[at + 69]], maxCurrent: shortFloat(p.readFloatLE(at + 48)),
+      ampsPerCount: shortFloat(p.readFloatLE(at + 52)), adcZero: p.readUInt16LE(at + 56),
+      startMs: p.readUInt16LE(at + 60), tripMs: p.readUInt16LE(at + 62),
+      retryDelayMs: p.readUInt16LE(at + 58), maxRetry: p[at + 68],
     };
   });
   const end = OUTPUTS_OFFSET + OUTPUT_PINS.length * OUTPUT_SIZE;
@@ -161,10 +191,14 @@ export function encodeConfig(config: BoardConfig): Buffer {
       p.writeFloatLE(condition.off, c + 4);
     }
     p.writeFloatLE(output.maxCurrent, at + 48);
-    p.writeUInt16LE(output.retryDelayMs, at + 52);
-    writeBytes(p, at + 54, [Number(output.any), output.onDuty, output.dutyInput ?? NO_INPUT, Number(output.softStart),
-      output.maxRetry, output.maxTimeOvercurrent]);
-    writeName(p, at + 60, output.name);
+    p.writeFloatLE(output.ampsPerCount, at + 52);
+    p.writeUInt16LE(output.adcZero, at + 56);
+    p.writeUInt16LE(output.retryDelayMs, at + 58);
+    p.writeUInt16LE(output.startMs, at + 60);
+    p.writeUInt16LE(output.tripMs, at + 62);
+    writeBytes(p, at + 64, [Number(output.any), output.onDuty, output.dutyInput ?? NO_INPUT, Number(output.softStart),
+      output.maxRetry, PROTECTIONS.indexOf(output.protection)]);
+    writeName(p, at + 72, output.name);
   });
   const end = OUTPUTS_OFFSET + OUTPUT_PINS.length * OUTPUT_SIZE;
   writeBytes(p, end, [config.servoInput ?? NO_INPUT, config.escInput ?? NO_INPUT]);

@@ -3,15 +3,22 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeFrame, FrameReader } from '../electron/pdm/protocol.ts';
-import { decodeCanList, decodeOutputTest, encodeOutputTest } from '../electron/pdm/commands.ts';
+import { decodeCanList, decodeOutputTest, encodeOutputTest, encodeProtection } from '../electron/pdm/commands.ts';
 import { type BoardConfig, decodeConfig, decodeSaveResult, encodeConfig, encodeVersion, NAME_BYTES, OUTPUT_PINS, parseVersion, upgradeConfig } from '../electron/pdm/config.ts';
-import { describeOutput, findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, sameConfig } from '../src/lib/pdmConfig.ts';
+import { countsToAmps, describeOutput, findErrors, inputUsers, listDifferences, MEGASQUIRT_SIGNALS, protectionWarnings, sameConfig } from '../src/lib/pdmConfig.ts';
 import { decodeTelemetry } from '../electron/pdm/telemetry.ts';
 
-// Quadro recebido da placa de bancada, com todas as saídas desligadas.
+// Quadro recebido da placa de bancada, com todas as saídas desligadas. É de antes da sobrecorrente,
+// então o pacote ganha a versão 2 e o bloco dela.
 const REAL = Buffer.from(
   'aa550190000057000100620e0100a30c4001' + '00'.repeat(32) +
   'b60f00000000000093030000000000006f038a022c078a0ccb0100000000007c0000000000000000000b0000000fd118a1', 'hex');
+
+const withProtection = (p: Buffer, protection = Buffer.alloc(32)) => {
+  const next = Buffer.concat([p.subarray(0, 87), protection]);
+  next[0] = 2;
+  return next;
+};
 
 test('pedido igual ao do leitor em Python', () => {
   assert.equal(encodeFrame(0x10, 7).toString('hex'), 'aa550110070000003ddda987');
@@ -19,7 +26,7 @@ test('pedido igual ao do leitor em Python', () => {
 
 test('lê um pacote real da PDM', () => {
   const [frame] = new FrameReader().feed(REAL);
-  const t = decodeTelemetry(frame.payload);
+  const t = decodeTelemetry(withProtection(frame.payload));
   assert.equal(frame.command, 0x90);
   assert.equal(t.uptimeMs, 69218);
   assert.equal(t.vddaMv, 3235);
@@ -33,8 +40,8 @@ test('lê um pacote real da PDM', () => {
 });
 
 test('cada campo sai da sua posição', () => {
-  const p = Buffer.from(Array.from({ length: 87 }, (_, i) => i + 1));
-  p[0] = 1;
+  const p = withProtection(Buffer.from(Array.from({ length: 87 }, (_, i) => i + 1)), Buffer.from(
+    '0000000000000000' + '83ffe803ff0f8a02' + '0102030004000500' + '04030400d007ffff', 'hex'));
   p.writeInt16LE(-55, 8);
   const u16 = (offset: number) => p.readUInt16LE(offset);
   const t = decodeTelemetry(p);
@@ -47,6 +54,12 @@ test('cada campo sai da sua posição', () => {
   assert.deepEqual(t.canDuty, [76, 77, 78, 79, 80, 81, 82, 83]);
   assert.equal(t.adc1Rejected, u16(83));
   assert.equal(t.adc2Overruns, u16(85));
+  assert.deepEqual(t.protection, {
+    PC7: { state: 'normal', noReading: false, retries: 0, trips: 0, peak: 0, longestMs: 0 },
+    PC6: { state: 'cut', noReading: true, retries: 255, trips: 1000, peak: 4095, longestMs: 650 },
+    PB14: { state: 'counting', noReading: false, retries: 2, trips: 3, peak: 4, longestMs: 5 },
+    PC8: { state: 'blocked', noReading: false, retries: 3, trips: 4, peak: 2000, longestMs: 65535 },
+  });
 });
 
 test('quadros chegando byte a byte, com lixo e com CRC errado', () => {
@@ -62,7 +75,8 @@ test('quadros chegando byte a byte, com lixo e com CRC errado', () => {
 
 test('recusa resposta de outro tamanho ou versão', () => {
   assert.throws(() => decodeTelemetry(Buffer.from([1])), /bootloader/);
-  assert.throws(() => decodeTelemetry(Buffer.alloc(87, 2)), /versão 2/);
+  assert.throws(() => decodeTelemetry(Buffer.alloc(87, 1)), /outro firmware/);
+  assert.throws(() => decodeTelemetry(Buffer.alloc(119, 3)), /versão 3/);
 });
 
 test('comando do modo de teste', () => {
@@ -71,6 +85,11 @@ test('comando do modo de teste', () => {
   assert.equal(decodeOutputTest(Buffer.from([0])), 'ok');
   assert.equal(decodeOutputTest(Buffer.from([3])), 'engineOn');
   assert.equal(decodeOutputTest(Buffer.from([99])), 'invalid');
+});
+
+test('comando de rearmar e limpar o histórico', () => {
+  assert.equal(encodeProtection('rearm', [1]).toString('hex'), '0002');
+  assert.equal(encodeProtection('clear', [0, 1, 2, 3]).toString('hex'), '010f');
 });
 
 test('lista CAN com ID normal, estendido e tamanho errado', () => {
@@ -91,7 +110,8 @@ const CONFIG: BoardConfig = {
     : i === 31 ? { name: '', id: 0x18ff1234, extended: true, type: 'bit', byte: 2, bit: 7, scale: 1, offset: 0 } : null)),
   outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé', 'B13', 'A8', 'Bomba', 'A10', 'C11'].map((name, i) => ({
     name, any: i === 1, onDuty: 100 - i, dutyInput: i >= 4 ? null : 1, softStart: i !== 0,
-    maxCurrent: 6.5, retryDelayMs: 1000, maxRetry: 15, maxTimeOvercurrent: 20,
+    protection: i < 3 ? 'warn' : i === 3 ? 'protect' : 'off', maxCurrent: 6.5, ampsPerCount: 0.00285, adcZero: 40 + i,
+    startMs: 1500 + i, tripMs: 100 + i, retryDelayMs: 1000 + i, maxRetry: 255 - i,
     conditions: i === 3 ? [{ input: 1, compare: 'above', on: 90, off: 85.3 }, { input: 31, compare: 'equal', on: 1, off: 0 }]
       : i === 7 ? [{ input: 1, compare: 'below', on: 10, off: 12 }] : [],
   })),
@@ -101,7 +121,7 @@ const CONFIG: BoardConfig = {
 
 test('configuração vai e volta igual', () => {
   const p = encodeConfig(CONFIG);
-  assert.equal(p.length, 2124);
+  assert.equal(p.length, 2244);
   assert.deepEqual(decodeConfig(p), CONFIG);
   assert.equal(p.readUInt32LE(31 * 40), 0x98ff1234);
   assert.deepEqual([...p.subarray(-4)], [1, 255, 0, 0]);
@@ -146,9 +166,45 @@ test('versão salva em arquivo volta igual, e arquivo errado é recusado', () =>
   }
 });
 
+// Como a versão 2 guardava: sem os campos novos da sobrecorrente.
+const oldVersion = (config: BoardConfig) => ({
+  ...config,
+  outputs: config.outputs.map(({ protection, ampsPerCount, adcZero, startMs, tripMs, ...o }) =>
+    ({ ...o, retryDelayMs: 0, maxRetry: 15, maxTimeOvercurrent: 20 })),
+}) as unknown as BoardConfig;
+
+test('configuração da versão 2 ganha o padrão da sobrecorrente e guarda o resto', () => {
+  const next = upgradeConfig(oldVersion(CONFIG));
+  assert.deepEqual(findErrors(next), []);
+  assert.deepEqual(next.outputs.map((o) => o.protection), [...Array(4).fill('warn'), ...Array(6).fill('off')]);
+  assert.deepEqual(next.outputs.map((o) => o.maxRetry).slice(0, 4), [3, 255, 3, 3]);
+  assert.deepEqual(next.outputs.map((o) => o.startMs).slice(0, 4), [500, 1500, 1500, 1500]);
+  assert.equal(next.outputs[3].maxCurrent, 6.5);
+  assert.deepEqual(next.outputs[3].conditions, CONFIG.outputs[3].conditions);
+  assert.ok(!('maxTimeOvercurrent' in next.outputs[3]));
+  assert.equal(upgradeConfig(CONFIG), CONFIG);
+});
+
+test('sobrecorrente: o que é recusado e o que só gera aviso', () => {
+  const output = (change: object, i = 3) => findErrors({ ...CONFIG, outputs: CONFIG.outputs.map((o, n) => (n === i ? { ...o, ...change } : o)) });
+  assert.deepEqual(output({}), []);
+  for (const bad of [{ ampsPerCount: 0 }, { maxCurrent: 0 }, { adcZero: 4096 }, { startMs: 70000 }, { tripMs: 0.5 }, { ampsPerCount: NaN }]) {
+    assert.ok(output(bad).length > 0, JSON.stringify(bad));
+  }
+  assert.equal(output({ protection: 'warn' }, 7).length, 1);
+  assert.deepEqual(output({ protection: 'warn', ampsPerCount: 0 }), []);
+  const fan = CONFIG.outputs[3];
+  assert.deepEqual(protectionWarnings(fan), []);
+  assert.equal(protectionWarnings({ ...fan, startMs: 500 }).length, 1);
+  assert.match(protectionWarnings({ ...fan, maxCurrent: 20 })[0], /11,3 A/);
+  assert.match(protectionWarnings({ ...fan, ampsPerCount: 0 })[0], /Sem calibração/);
+  assert.equal(countsToAmps(fan, 10), 0);
+  assert.equal(countsToAmps({ ...fan, ampsPerCount: 0 }, 1000), null);
+});
+
 test('configuração antiga ganha as AlwaysOn sempre ligadas', () => {
   const board = JSON.parse(readFileSync(new URL('../src/components/data/pdm-f722-default.json', import.meta.url), 'utf8')) as BoardConfig;
-  const old = { ...board, outputs: board.outputs.slice(0, 5) };
+  const old = oldVersion({ ...board, outputs: board.outputs.slice(0, 5) });
   assert.ok(sameConfig(upgradeConfig(old), board));
   assert.equal(upgradeConfig(board), board);
   assert.ok(sameConfig(parseVersion(JSON.stringify({ type: 'pdm-config', version: 1, config: old })), board));

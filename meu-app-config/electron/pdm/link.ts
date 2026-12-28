@@ -2,7 +2,7 @@ import { SerialPort } from 'serialport';
 import { crc32, encodeFrame, FrameReader, RESPONSE_FLAG } from './protocol';
 import {
   CAN_LIST_COMMAND, CanMessage, decodeCanList, decodeOutputTest, encodeOutputTest,
-  OUTPUT_TEST_COMMAND, OutputTestAction, OutputTestDuty, OutputTestResult,
+  encodeProtection, OUTPUT_TEST_COMMAND, OutputTestAction, OutputTestDuty, OutputTestResult, PROTECTION_COMMAND, ProtectionAction,
 } from './commands';
 import {
   BoardConfig, CONFIG_CHUNK, CONFIG_READ_COMMAND, CONFIG_SAVE_COMMAND, CONFIG_SIZE, CONFIG_VERSION,
@@ -86,6 +86,12 @@ export class PdmLink {
   async outputTest(action: OutputTestAction, duty: OutputTestDuty): Promise<OutputTestResult> {
     const payload = await this.request(OUTPUT_TEST_COMMAND, encodeOutputTest(action, duty));
     return payload ? decodeOutputTest(payload) : 'noResponse';
+  }
+
+  // false: a PDM não respondeu ou recusou.
+  async protection(action: ProtectionAction, outputs: number[]): Promise<boolean> {
+    const payload = await this.request(PROTECTION_COMMAND, encodeProtection(action, outputs));
+    return payload?.[0] === 0;
   }
 
   // null: a PDM não respondeu.

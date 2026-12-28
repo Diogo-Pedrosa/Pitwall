@@ -11,10 +11,10 @@ Para ligar outro módulo ao Pitwall, como a MAQ, siga o
 
 | Aba | O que faz |
 | --- | --- |
-| Outputs | O que liga cada saída: condições, duty e soft start. Também as AlwaysOn |
+| Outputs | O que liga cada saída: condições, duty, soft start e sobrecorrente. Também as AlwaysOn |
 | Inputs | Tela original, não conversa com a PDM |
 | CAN Inputs | Os valores que a PDM lê da CAN: ID, byte, tipo e escala |
-| Ao vivo | Estado das saídas 10 vezes por segundo, e o modo de teste |
+| Ao vivo | Estado das saídas e da sobrecorrente 10 vezes por segundo, e o modo de teste |
 | CAN ao vivo | A última mensagem recebida de cada ID, até 32 |
 
 ![Aba Outputs com uma diferença entre o projeto e a PDM](img/pdm-outputs.png)
@@ -52,11 +52,34 @@ Projetos e versões antigos, sem as AlwaysOn, abrem com elas sempre ligadas
 if (config.outputs.length !== FIRST_ALWAYS_ON) return config;
 ```
 
+## Sobrecorrente
+
+![Quadro da sobrecorrente na aba Ao vivo](img/pdm-sobrecorrente.png)
+
+Vale para PC7, PC6, PB14 e PC8. Em Outputs, abra **Sobrecorrente** na saída:
+
+| Campo | O que é |
+| --- | --- |
+| Modo | Desligada, só avisa, ou protege, que corta a saída |
+| Corrente máxima | O limite, em ampères |
+| Tempo de partida | Depois de ligar, tolera corrente alta por esse tempo. Com soft start, mais de 1000 ms |
+| Tempo até cortar | Depois da partida, quanto tempo acima do limite até cortar |
+| Espera para religar, Tentativas | Depois de cortar, quando e quantas vezes tentar de novo |
+| Zero, Ampères por contagem | Calibração do sensor: `corrente = (contagens - zero) × ampères por contagem` |
+
+A placa só aceita o modo que protege com a corrente máxima e a calibração preenchidas.
+
+Em Ao vivo, **Rearmar** religa uma saída cortada ou bloqueada. **Limpar histórico** zera o pico, as ocorrências
+e o maior tempo acima do limite, para começar uma medição nova.
+
+Projetos e versões de antes da sobrecorrente abrem com o padrão do firmware, que só avisa. Deles, só a corrente
+máxima é aproveitada.
+
 ## Modo de teste
 
 ![Aviso antes de ligar o modo de teste](img/pdm-aviso-teste.png)
 
-O modo liga atuadores de verdade, e a PDM ainda não tem proteção de sobrecorrente ativa. O Pitwall repete o
+O modo liga atuadores de verdade, e a sobrecorrente só corta se a saída estiver no modo Protege. O Pitwall repete o
 comando a cada 250 ms. Se ele travar ou o cabo soltar, a PDM volta a obedecer à CAN em 1 s.
 
 ## Como o código está dividido
@@ -101,8 +124,8 @@ O formato em [config.ts](../electron/pdm/config.ts) precisa ser igual ao `struct
 Mudou um, mude o outro e a versão nos dois:
 
 ```ts
-export const CONFIG_VERSION = 2;
-export const CONFIG_SIZE = 2124;
+export const CONFIG_VERSION = 3;
+export const CONFIG_SIZE = 2244;
 ```
 
 Um sinal novo da Megasquirt na lista de CAN Inputs é uma linha em
@@ -147,5 +170,5 @@ primeira vez precisa de internet, para baixar o Electron e o NSIS.
 
 - Atualizar o firmware pelo Pitwall. Hoje isso é feito pelo `AtualizarPDM`, no repositório da PDM.
 - Gráfico dos últimos 60 s e exportar CSV.
-- Correntes em ampères. Hoje são contagens do ADC (0 a 4095).
+- Calibrar os sensores de corrente. Sem isso, as correntes são contagens do ADC (0 a 4095).
 - Testar com a CAN do carro e com 12 V.

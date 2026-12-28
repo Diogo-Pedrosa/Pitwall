@@ -1,5 +1,5 @@
 import {
-  FIRST_ALWAYS_ON, MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput,
+  FIRST_ALWAYS_ON, MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, PROTECTED_OUTPUTS, RETRY_FOREVER, type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput,
 } from "../../electron/pdm/config.ts";
 
 // O relé e as AlwaysOn só ligam e desligam, sem duty.
@@ -13,6 +13,33 @@ export const TYPE_LABELS: Record<BoardInput["type"], string> = {
 export const COMPARE_LABELS: Record<BoardCondition["compare"], string> = {
   above: "maior que", below: "menor que", equal: "igual a", different: "diferente de",
 };
+
+export const PROTECTION_LABELS: Record<BoardOutput["protection"], string> = {
+  off: "Desligada", warn: "Só avisa", protect: "Protege (corta a saída)",
+};
+
+const ADC_FULL = 4000;            // a partir daqui a PDM sempre trata como sobrecorrente
+export const SOFT_START_MS = 1000;
+
+// null: sem calibração.
+export const countsToAmps = (output: BoardOutput | undefined, counts: number) =>
+  (output && output.ampsPerCount > 0 ? Math.max(0, counts - output.adcZero) * output.ampsPerCount : null);
+
+export const isFullScale = (counts: number) => counts >= ADC_FULL;
+
+export const ampsText = (amps: number) => `${amps.toFixed(1).replace(".", ",")} A`;
+
+// O que a PDM aceita, mas provavelmente não é o que se quer.
+export function protectionWarnings(output: BoardOutput): string[] {
+  if (output.protection === "off") return [];
+  const warnings: string[] = [];
+  const readable = countsToAmps(output, ADC_FULL);
+  if (readable === null) warnings.push("Sem calibração, a PDM só percebe a corrente que passa do máximo do ADC.");
+  else if (output.maxCurrent > readable) warnings.push(`O ADC só mede até ${ampsText(readable)}, e a proteção age nesse valor, abaixo da corrente máxima.`);
+  if (output.maxCurrent === 0) warnings.push("Com corrente máxima 0, só o máximo do ADC conta como sobrecorrente.");
+  if (output.softStart && output.startMs <= SOFT_START_MS) warnings.push("O soft start dura 1000 ms: use um tempo de partida maior que isso.");
+  return warnings;
+}
 
 const signal = (name: string, id: number, byte: number, type: BoardInput["type"], scale = 1, offset = 0, bit = 0): BoardInput =>
   ({ name, id, extended: false, type, byte, bit, scale, offset });
@@ -61,7 +88,9 @@ const describeInput = (input: BoardInput | null) => (input
   : "vazia");
 
 const describeSettings = (o: BoardOutput, index: number) => isOnOff(index) ? o.name :
-  `${o.name}, soft start ${o.softStart ? "sim" : "não"}, ${numberText(o.maxCurrent)} A, ${o.retryDelayMs} ms, ${o.maxRetry} tentativas, tempo ${o.maxTimeOvercurrent}`;
+  `${o.name}, soft start ${o.softStart ? "sim" : "não"}, sobrecorrente ${PROTECTION_LABELS[o.protection].toLowerCase()}, ${numberText(o.maxCurrent)} A, ` +
+  `partida ${o.startMs} ms, corta em ${o.tripMs} ms, tenta ${o.maxRetry === RETRY_FOREVER ? "sempre" : `${o.maxRetry} vezes`} a cada ${o.retryDelayMs} ms, ` +
+  `zero ${o.adcZero}, ${numberText(o.ampsPerCount)} A por contagem`;
 
 // Não depende da ordem dos campos no arquivo.
 const canonical = (value: unknown) => JSON.stringify(value, (_, v) =>
@@ -134,7 +163,14 @@ export function findErrors(config: BoardConfig): string[] {
     }
     if (!isFloat(output.maxCurrent) || output.maxCurrent < 0) fail("corrente máxima inválida.");
     if (!isInteger(output.retryDelayMs, 0xffff)) fail("o intervalo precisa ficar entre 0 e 65535 ms.");
-    if (!isInteger(output.maxRetry, 255) || !isInteger(output.maxTimeOvercurrent, 255)) fail("tentativas e tempo precisam ficar entre 0 e 255.");
+    if (!isInteger(output.startMs, 0xffff) || !isInteger(output.tripMs, 0xffff)) fail("os tempos precisam ficar entre 0 e 65535 ms.");
+    if (!isInteger(output.maxRetry, 255)) fail("as tentativas precisam ficar entre 0 e 255.");
+    if (!isInteger(output.adcZero, 4095)) fail("o zero precisa ficar entre 0 e 4095 contagens.");
+    if (!isFloat(output.ampsPerCount) || output.ampsPerCount < 0) fail("ampères por contagem inválido.");
+    if (i >= PROTECTED_OUTPUTS && output.protection !== "off") fail("não tem leitura de corrente para proteger.");
+    if (output.protection === "protect" && !(Math.fround(output.maxCurrent) > 0 && Math.fround(output.ampsPerCount) > 0)) {
+      fail("para proteger, preencha a corrente máxima e a calibração.");
+    }
   });
   if (!exists(config.servoInput) || !exists(config.escInput)) errors.push("Servos ou ESC usam um CAN Input que não existe.");
   return errors;
