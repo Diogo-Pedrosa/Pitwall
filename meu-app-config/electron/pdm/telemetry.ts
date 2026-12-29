@@ -32,7 +32,7 @@ export interface PdmTelemetry {
   sensorCurrent: number;
   spareMv: number[];
   duty: { PB14: number; PB15: number; PC6: number; PC7: number; PC8: number };
-  pins: { PB12: boolean; PC12: boolean; PA8: boolean; PA9: boolean; PA10: boolean; PB13: boolean; PC11: boolean };
+  pins: { PB12: boolean; PC12: boolean; PA8: boolean; PA9: boolean; PA10: boolean; PB13: boolean; PC11: boolean; PC9: boolean };
   canOut: boolean[];
   canDuty: number[];
   adc1Rejected: number;
@@ -56,7 +56,7 @@ export function decodeTelemetry(p: Buffer): PdmTelemetry {
       retries: p[at + 1], trips: p.readUInt16LE(at + 2), peak: p.readUInt16LE(at + 4), longestMs: p.readUInt16LE(at + 6),
     };
   });
-  const [PB12, PC12, PA8, PA9, PA10, PB13, PC11] = bits(73, 7);
+  const [PB12, PC12, PA8, PA9, PA10, PB13, PC11, PC9] = bits(73, 8);
 
   return {
     shortToVbat: bits(1, 4),
@@ -71,7 +71,7 @@ export function decodeTelemetry(p: Buffer): PdmTelemetry {
     sensorCurrent: p.readUInt16LE(58),
     spareMv: u16(60, 4),
     duty: { PB14: p[68], PB15: p[69], PC6: p[70], PC7: p[71], PC8: p[72] },
-    pins: { PB12, PC12, PA8, PA9, PA10, PB13, PC11 },
+    pins: { PB12, PC12, PA8, PA9, PA10, PB13, PC11, PC9 },
     canOut: bits(74, 8),
     canDuty: Array.from(p.subarray(75, 83)),
     adc1Rejected: p.readUInt16LE(83),

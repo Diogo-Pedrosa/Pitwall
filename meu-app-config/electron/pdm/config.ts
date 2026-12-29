@@ -4,8 +4,8 @@ export const CONFIG_READ_COMMAND = 0x13;
 export const CONFIG_WRITE_COMMAND = 0x14;
 export const CONFIG_SAVE_COMMAND = 0x15;
 
-export const CONFIG_VERSION = 3;
-export const CONFIG_SIZE = 2244;
+export const CONFIG_VERSION = 4;
+export const CONFIG_SIZE = 2340;
 export const CONFIG_CHUNK = 240;
 export const MAX_INPUTS = 32;
 export const MAX_CONDITIONS = 4;
@@ -22,7 +22,7 @@ export const INPUT_TYPES = ['bit', 'uint8', 'int8', 'uint16', 'int16'] as const;
 export const PROTECTIONS = ['off', 'warn', 'protect'] as const;
 export const COMPARES = ['above', 'below', 'equal', 'different'] as const;
 // Na ordem da PDM.
-export const OUTPUT_PINS = ['PC7', 'PC6', 'PB14', 'PC8', 'PC12', 'PB13', 'PA8', 'PA9', 'PA10', 'PC11'] as const;
+export const OUTPUT_PINS = ['PC7', 'PC6', 'PB14', 'PC8', 'PC12', 'PB13', 'PA8', 'PA9', 'PA10', 'PC11', 'PC9'] as const;
 // As últimas são as AlwaysOn: sem nenhuma condição, ficam sempre ligadas.
 export const FIRST_ALWAYS_ON = 5;
 // As primeiras têm leitura de corrente e podem ser protegidas.
@@ -89,16 +89,17 @@ function upgradeProtection(old: BoardOutput & { maxTimeOvercurrent?: number }, i
   };
 }
 
-// A versão 1 da configuração não tinha as AlwaysOn: elas entram sempre ligadas, como eram.
+// A versão 1 da configuração não tinha as AlwaysOn, e até a 3 faltava a PC9: entram sempre ligadas, como eram.
 export function upgradeConfig(saved: BoardConfig): BoardConfig {
   const config = saved.outputs.some((o) => 'maxTimeOvercurrent' in o)
     ? { ...saved, outputs: saved.outputs.map(upgradeProtection) } : saved;
-  if (config.outputs.length !== FIRST_ALWAYS_ON) return config;
-  const alwaysOn = OUTPUT_PINS.slice(FIRST_ALWAYS_ON).map((pin): BoardOutput => ({
+  const count = config.outputs.length;
+  if (count !== FIRST_ALWAYS_ON && count !== OUTPUT_PINS.indexOf('PC9')) return config;
+  const missing = OUTPUT_PINS.slice(count).map((pin): BoardOutput => ({
     name: `AlwaysOn${pin.slice(1)}`, conditions: [], any: false, onDuty: 100, dutyInput: null, softStart: false,
     ...NO_PROTECTION,
   }));
-  return { ...config, outputs: [...config.outputs, ...alwaysOn] };
+  return { ...config, outputs: [...config.outputs, ...missing] };
 }
 
 export type SaveResult =
@@ -214,7 +215,9 @@ export function parseVersion(text: string): BoardConfig {
   try {
     const file = JSON.parse(text);
     if (file.version > CONFIG_VERSION) throw new RangeError();
-    const config = upgradeConfig(file.config?.PDM?.board ?? file.config);
+    const saved = file.config?.PDM?.board ?? file.config;
+    // Na versão atual, uma saída a menos é arquivo com defeito.
+    const config = file.version === CONFIG_VERSION ? saved : upgradeConfig(saved);
     if (config.inputs.length !== MAX_INPUTS || config.outputs.length !== OUTPUT_PINS.length) throw new Error();
     return decodeConfig(encodeConfig(config));
   } catch {
@@ -230,7 +233,7 @@ export function decodeSaveResult(payload: Buffer, config: BoardConfig): SaveResu
   if (status === 5) return { ok: false, reason: 'transfer' };
   if (item === 0) return { ok: false, reason: 'unsupported' };
   // Códigos de CONFIG_CHECK_ em pdm_config.h.
-  const name = item >= 43 ? 'Servos e ESC'
+  const name = item >= 33 + OUTPUT_PINS.length ? 'Servos e ESC'
     : item >= 33 ? `Saída ${config.outputs[item - 33]?.name}`
       : `CAN Input ${config.inputs[item - 1]?.name}`;
   return { ok: false, reason: 'invalid', item: name };

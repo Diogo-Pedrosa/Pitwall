@@ -42,14 +42,14 @@ muda com Gravar na PDM.
 
 ![Uma AlwaysOn ligada por condição](img/pdm-always-on.png)
 
-PB13, PA8, PA9, PA10 e PC11 ficam sempre ligadas, ou ligam com condição. Com condição, a saída fica desligada
+PB13, PA8, PA9, PA10, PC11 e PC9 ficam sempre ligadas, ou ligam com condição. Com condição, a saída fica desligada
 até a mensagem chegar pela CAN. **Não use na saída que alimenta a Megasquirt.**
 
-Projetos e versões antigos, sem as AlwaysOn, abrem com elas sempre ligadas
+Projetos e versões antigos, sem as AlwaysOn ou só sem a PC9, abrem com elas sempre ligadas
 ([config.ts](../electron/pdm/config.ts)):
 
 ```ts
-if (config.outputs.length !== FIRST_ALWAYS_ON) return config;
+if (count !== FIRST_ALWAYS_ON && count !== OUTPUT_PINS.indexOf('PC9')) return config;
 ```
 
 ## Sobrecorrente
@@ -167,9 +167,12 @@ O formato em [config.ts](../electron/pdm/config.ts) precisa ser igual ao `struct
 Mudou um, mude o outro e a versão nos dois:
 
 ```ts
-export const CONFIG_VERSION = 3;
-export const CONFIG_SIZE = 2244;
+export const CONFIG_VERSION = 4;
+export const CONFIG_SIZE = 2340;
 ```
+
+A versão 4 incluiu a PC9. O Pitwall 0.2.0 usa a versão 3: com o firmware novo ele mostra a telemetria, mas não lê nem
+grava a configuração. Este Pitwall também não lê a configuração de um firmware antigo. Atualize os dois juntos.
 
 Um sinal novo da Megasquirt na lista de CAN Inputs é uma linha em
 [pdmConfig.ts](../src/lib/pdmConfig.ts):

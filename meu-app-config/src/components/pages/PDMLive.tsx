@@ -29,6 +29,7 @@ const ON_OFF_OUTPUTS = [
     { pin: "PA9", name: "AlwaysOnA9" },
     { pin: "PA10", name: "AlwaysOnA10" },
     { pin: "PC11", name: "AlwaysOnC11" },
+    { pin: "PC9", name: "AlwaysOnC9" },
 ] as const;
 
 const VDDA_MIN_MV = 3135; // 3,3 V ± 5%

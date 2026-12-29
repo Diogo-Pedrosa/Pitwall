@@ -37,7 +37,7 @@ test('lê um pacote real da PDM', () => {
   assert.equal(t.sw6[0], 915);
   assert.equal(t.sensorCurrent, 879);
   assert.deepEqual(t.spareMv, [650, 1836, 3210, 459]);
-  assert.deepEqual(t.pins, { PB12: false, PC12: false, PA8: true, PA9: true, PA10: true, PB13: true, PC11: true });
+  assert.deepEqual(t.pins, { PB12: false, PC12: false, PA8: true, PA9: true, PA10: true, PB13: true, PC11: true, PC9: false });
   assert.equal(t.adc1Rejected, 11);
 });
 
@@ -131,7 +131,7 @@ const CONFIG: BoardConfig = {
   inputs: Array.from({ length: 32 }, (_, i) => (i === 1
     ? { name: 'Temperatura da água', id: 1522, extended: false, type: 'int16', byte: 6, bit: 0, scale: 0.1, offset: -17.5 }
     : i === 31 ? { name: '', id: 0x18ff1234, extended: true, type: 'bit', byte: 2, bit: 7, scale: 1, offset: 0 } : null)),
-  outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé', 'B13', 'A8', 'Bomba', 'A10', 'C11'].map((name, i) => ({
+  outputs: ['PC7', 'PC6', 'PB14', 'Ventoinha', 'Relé', 'B13', 'A8', 'Bomba', 'A10', 'C11', 'C9'].map((name, i) => ({
     name, any: i === 1, onDuty: 100 - i, dutyInput: i >= 4 ? null : 1, softStart: i !== 0,
     protection: i < 3 ? 'warn' : i === 3 ? 'protect' : 'off', maxCurrent: 6.5, ampsPerCount: 0.00285, adcZero: 40 + i,
     startMs: 1500 + i, tripMs: 100 + i, retryDelayMs: 1000 + i, maxRetry: 255 - i,
@@ -144,7 +144,7 @@ const CONFIG: BoardConfig = {
 
 test('configuração vai e volta igual', () => {
   const p = encodeConfig(CONFIG);
-  assert.equal(p.length, 2244);
+  assert.equal(p.length, 2340);
   assert.deepEqual(decodeConfig(p), CONFIG);
   assert.equal(p.readUInt32LE(31 * 40), 0x98ff1234);
   assert.deepEqual([...p.subarray(-4)], [1, 255, 0, 0]);
@@ -162,7 +162,8 @@ test('configuração com valor impossível não é cortada, e nome longo é', ()
 test('motivo de a PDM recusar a configuração', () => {
   assert.deepEqual(decodeSaveResult(Buffer.from([2, 36]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída Ventoinha' });
   assert.deepEqual(decodeSaveResult(Buffer.from([2, 42]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída C11' });
-  assert.deepEqual(decodeSaveResult(Buffer.from([2, 43]), CONFIG), { ok: false, reason: 'invalid', item: 'Servos e ESC' });
+  assert.deepEqual(decodeSaveResult(Buffer.from([2, 43]), CONFIG), { ok: false, reason: 'invalid', item: 'Saída C9' });
+  assert.deepEqual(decodeSaveResult(Buffer.from([2, 44]), CONFIG), { ok: false, reason: 'invalid', item: 'Servos e ESC' });
   assert.deepEqual(decodeSaveResult(Buffer.from([9, 0]), CONFIG), { ok: false, reason: 'outputActive' });
 });
 
@@ -199,7 +200,7 @@ const oldVersion = (config: BoardConfig) => ({
 test('configuração da versão 2 ganha o padrão da sobrecorrente e guarda o resto', () => {
   const next = upgradeConfig(oldVersion(CONFIG));
   assert.deepEqual(findErrors(next), []);
-  assert.deepEqual(next.outputs.map((o) => o.protection), [...Array(4).fill('warn'), ...Array(6).fill('off')]);
+  assert.deepEqual(next.outputs.map((o) => o.protection), [...Array(4).fill('warn'), ...Array(7).fill('off')]);
   assert.deepEqual(next.outputs.map((o) => o.maxRetry).slice(0, 4), [3, 255, 3, 3]);
   assert.deepEqual(next.outputs.map((o) => o.startMs).slice(0, 4), [500, 1500, 1500, 1500]);
   assert.equal(next.outputs[3].maxCurrent, 6.5);
@@ -231,8 +232,19 @@ test('configuração antiga ganha as AlwaysOn sempre ligadas', () => {
   assert.ok(sameConfig(upgradeConfig(old), board));
   assert.equal(upgradeConfig(board), board);
   assert.ok(sameConfig(parseVersion(JSON.stringify({ type: 'pdm-config', version: 1, config: old })), board));
-  assert.deepEqual(OUTPUT_PINS.map((_, i) => describeOutput(board, i)).slice(5), Array(5).fill('Sempre ligada'));
+  assert.deepEqual(OUTPUT_PINS.map((_, i) => describeOutput(board, i)).slice(5), Array(6).fill('Sempre ligada'));
   assert.equal(describeOutput(CONFIG, 7), 'Liga se Temperatura da água menor que 10 (até voltar a 12)');
+});
+
+test('configuração da versão 3 ganha a PC9 sempre ligada e guarda o resto', () => {
+  const next = upgradeConfig({ ...CONFIG, outputs: CONFIG.outputs.slice(0, 10) });
+  assert.deepEqual(findErrors(next), []);
+  assert.deepEqual(next.outputs.slice(0, 10), CONFIG.outputs.slice(0, 10));
+  assert.equal(next.outputs[10].name, 'AlwaysOnC9');
+  assert.equal(describeOutput(next, 10), 'Sempre ligada');
+  const old = { ...CONFIG, outputs: CONFIG.outputs.slice(0, 10) };
+  assert.deepEqual(parseVersion(JSON.stringify({ type: 'pdm-config', version: 3, config: old })), next);
+  assert.throws(() => parseVersion(JSON.stringify({ type: 'pdm-config', version: 5, config: CONFIG })));
 });
 
 test('erros e diferenças da configuração', () => {

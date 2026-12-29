@@ -354,6 +354,22 @@
    "tripMs": 0,
    "retryDelayMs": 0,
    "maxRetry": 0
+  },
+  {
+   "name": "AlwaysOnC9",
+   "conditions": [],
+   "any": false,
+   "onDuty": 100,
+   "dutyInput": null,
+   "softStart": false,
+   "protection": "off",
+   "maxCurrent": 0,
+   "ampsPerCount": 0,
+   "adcZero": 0,
+   "startMs": 0,
+   "tripMs": 0,
+   "retryDelayMs": 0,
+   "maxRetry": 0
   }
  ],
  "servoInput": 0,
