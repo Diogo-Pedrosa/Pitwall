@@ -140,14 +140,18 @@ const CONFIG: BoardConfig = {
   })),
   servoInput: 1,
   escInput: null,
+  servoPeriodMs: 5,
+  escPeriodMs: 20,
+  servos: [[2300, 700], [1000, 2000], [1100, 1900], [500, 2500], [1050, 2050]].map(([pulse0, pulse100]) => ({ pulse0, pulse100 })),
 };
 
 test('configuração vai e volta igual', () => {
   const p = encodeConfig(CONFIG);
-  assert.equal(p.length, 2340);
+  assert.equal(p.length, 2360);
   assert.deepEqual(decodeConfig(p), CONFIG);
   assert.equal(p.readUInt32LE(31 * 40), 0x98ff1234);
-  assert.deepEqual([...p.subarray(-4)], [1, 255, 0, 0]);
+  assert.deepEqual([...p.subarray(-24, -20)], [1, 255, 5, 20]);
+  assert.equal(p.subarray(-20).toString('hex'), 'fc08bc02' + 'e803d007' + '4c046c07' + 'f401c409' + '1a040208');
 });
 
 test('configuração com valor impossível não é cortada, e nome longo é', () => {
@@ -244,7 +248,27 @@ test('configuração da versão 3 ganha a PC9 sempre ligada e guarda o resto', (
   assert.equal(describeOutput(next, 10), 'Sempre ligada');
   const old = { ...CONFIG, outputs: CONFIG.outputs.slice(0, 10) };
   assert.deepEqual(parseVersion(JSON.stringify({ type: 'pdm-config', version: 3, config: old })), next);
-  assert.throws(() => parseVersion(JSON.stringify({ type: 'pdm-config', version: 5, config: CONFIG })));
+  assert.throws(() => parseVersion(JSON.stringify({ type: 'pdm-config', version: 6, config: CONFIG })));
+});
+
+test('configuração da versão 4 ganha os pulsos que eram fixos, a 50 Hz', () => {
+  const { servos, servoPeriodMs, escPeriodMs, ...old } = CONFIG;
+  const next = parseVersion(JSON.stringify({ type: 'pdm-config', version: 4, config: old }));
+  const board = JSON.parse(readFileSync(new URL('../src/components/data/pdm-f722-default.json', import.meta.url), 'utf8')) as BoardConfig;
+  assert.deepEqual(next, { ...old, servos: board.servos, servoPeriodMs: 20, escPeriodMs: 20 });
+  assert.deepEqual(next.servos[0], { pulse0: 2120, pulse100: 1400 });
+  assert.deepEqual(findErrors(next), []);
+  assert.throws(() => parseVersion(JSON.stringify({ type: 'pdm-config', version: 5, config: old })));
+});
+
+test('servos: o que é recusado e o que aparece nas diferenças', () => {
+  const servo = (change: object) => ({ ...CONFIG, servos: CONFIG.servos.map((s, i) => (i === 1 ? { ...s, ...change } : s)) });
+  assert.deepEqual(findErrors(CONFIG), []);
+  for (const bad of [{ pulse0: 499 }, { pulse100: 2501 }, { pulse0: 1000.5 }]) assert.match(findErrors(servo(bad))[0], /^Servo 2/);
+  assert.equal(findErrors({ ...CONFIG, servoPeriodMs: 3 }).length, 1);
+  assert.deepEqual(listDifferences(servo({ pulse0: 900 }), CONFIG), [
+    { item: 'Pulso do Servo 2, PB10', project: '0% em 900 µs, 100% em 2000 µs', board: '0% em 1000 µs, 100% em 2000 µs' }]);
+  assert.deepEqual(listDifferences({ ...CONFIG, escPeriodMs: 10 }, CONFIG), [{ item: 'Frequência do ESC', project: '100 Hz', board: '50 Hz' }]);
 });
 
 test('erros e diferenças da configuração', () => {

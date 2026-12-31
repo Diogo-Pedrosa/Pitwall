@@ -4,8 +4,8 @@ export const CONFIG_READ_COMMAND = 0x13;
 export const CONFIG_WRITE_COMMAND = 0x14;
 export const CONFIG_SAVE_COMMAND = 0x15;
 
-export const CONFIG_VERSION = 4;
-export const CONFIG_SIZE = 2340;
+export const CONFIG_VERSION = 5;
+export const CONFIG_SIZE = 2360;
 export const CONFIG_CHUNK = 240;
 export const MAX_INPUTS = 32;
 export const MAX_CONDITIONS = 4;
@@ -28,6 +28,11 @@ export const FIRST_ALWAYS_ON = 5;
 // As primeiras têm leitura de corrente e podem ser protegidas.
 export const PROTECTED_OUTPUTS = 4;
 export const RETRY_FOREVER = 255;
+// Sinais de pulso, na ordem da PDM. Os dois primeiros dividem uma frequência, e os outros três, outra.
+export const SERVO_PINS = ['PB11', 'PB10', 'PB9', 'PB7', 'PB8'] as const;
+export const SERVO_PERIODS_MS = [20, 10, 5] as const;
+export const PULSE_MIN_US = 500;
+export const PULSE_MAX_US = 2500;
 
 // Valor lido da CAN: lido * scale + offset.
 export interface BoardInput {
@@ -66,11 +71,20 @@ export interface BoardOutput {
   maxRetry: number;          // RETRY_FOREVER = não desiste
 }
 
+// Pulso em µs com o comando em 0% e em 100%. O de 0% pode ser o maior: inverte o sentido.
+export interface BoardServo {
+  pulse0: number;
+  pulse100: number;
+}
+
 export interface BoardConfig {
   inputs: (BoardInput | null)[]; // 32 posições
   outputs: BoardOutput[];        // na ordem de OUTPUT_PINS
   servoInput: number | null;
   escInput: number | null;
+  servoPeriodMs: number;
+  escPeriodMs: number;
+  servos: BoardServo[];          // na ordem de SERVO_PINS
 }
 
 const NO_PROTECTION = {
@@ -89,8 +103,15 @@ function upgradeProtection(old: BoardOutput & { maxTimeOvercurrent?: number }, i
   };
 }
 
+// Até a versão 4, os pulsos e a frequência eram fixos no firmware: entram os mesmos valores.
+const FIXED_SERVOS = {
+  servoPeriodMs: 20, escPeriodMs: 20,
+  servos: SERVO_PINS.map((_, i) => (i < 2 ? { pulse0: 2120, pulse100: 1400 } : { pulse0: 1000, pulse100: 2000 })),
+};
+
 // A versão 1 da configuração não tinha as AlwaysOn, e até a 3 faltava a PC9: entram sempre ligadas, como eram.
-export function upgradeConfig(saved: BoardConfig): BoardConfig {
+export function upgradeConfig(old: BoardConfig): BoardConfig {
+  const saved = 'servos' in old ? old : { ...(old as BoardConfig), ...structuredClone(FIXED_SERVOS) };
   const config = saved.outputs.some((o) => 'maxTimeOvercurrent' in o)
     ? { ...saved, outputs: saved.outputs.map(upgradeProtection) } : saved;
   const count = config.outputs.length;
@@ -167,7 +188,13 @@ export function decodeConfig(p: Buffer): BoardConfig {
     };
   });
   const end = OUTPUTS_OFFSET + OUTPUT_PINS.length * OUTPUT_SIZE;
-  return { inputs, outputs, servoInput: readIndex(p[end]), escInput: readIndex(p[end + 1]) };
+  const servos = SERVO_PINS.map((_, i): BoardServo => ({
+    pulse0: p.readUInt16LE(end + 4 + i * 4), pulse100: p.readUInt16LE(end + 6 + i * 4),
+  }));
+  return {
+    inputs, outputs, servoInput: readIndex(p[end]), escInput: readIndex(p[end + 1]),
+    servoPeriodMs: p[end + 2], escPeriodMs: p[end + 3], servos,
+  };
 }
 
 export function encodeConfig(config: BoardConfig): Buffer {
@@ -202,7 +229,11 @@ export function encodeConfig(config: BoardConfig): Buffer {
     writeName(p, at + 72, output.name);
   });
   const end = OUTPUTS_OFFSET + OUTPUT_PINS.length * OUTPUT_SIZE;
-  writeBytes(p, end, [config.servoInput ?? NO_INPUT, config.escInput ?? NO_INPUT]);
+  writeBytes(p, end, [config.servoInput ?? NO_INPUT, config.escInput ?? NO_INPUT, config.servoPeriodMs, config.escPeriodMs]);
+  config.servos.forEach((servo, i) => {
+    p.writeUInt16LE(servo.pulse0, end + 4 + i * 4);
+    p.writeUInt16LE(servo.pulse100, end + 6 + i * 4);
+  });
   return p;
 }
 
@@ -218,7 +249,8 @@ export function parseVersion(text: string): BoardConfig {
     const saved = file.config?.PDM?.board ?? file.config;
     // Na versão atual, uma saída a menos é arquivo com defeito.
     const config = file.version === CONFIG_VERSION ? saved : upgradeConfig(saved);
-    if (config.inputs.length !== MAX_INPUTS || config.outputs.length !== OUTPUT_PINS.length) throw new Error();
+    if (config.inputs.length !== MAX_INPUTS || config.outputs.length !== OUTPUT_PINS.length ||
+      config.servos.length !== SERVO_PINS.length) throw new Error();
     return decodeConfig(encodeConfig(config));
   } catch {
     throw new Error('Este arquivo não tem uma configuração da PDM que este Pitwall consiga ler.');

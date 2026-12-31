@@ -11,7 +11,7 @@ Para ligar outro módulo ao Pitwall, como a MAQ, siga o
 
 | Aba | O que faz |
 | --- | --- |
-| Outputs | O que liga cada saída: condições, duty, soft start e sobrecorrente. Também as AlwaysOn |
+| Outputs | O que liga cada saída: condições, duty, soft start e sobrecorrente. Também as AlwaysOn, os servos e o ESC |
 | Inputs | Tela original, não conversa com a PDM |
 | CAN Inputs | Os valores que a PDM lê da CAN: ID, byte, tipo e escala |
 | Ao vivo | Estado das saídas e da sobrecorrente 10 vezes por segundo, e o modo de teste |
@@ -51,6 +51,26 @@ Projetos e versões antigos, sem as AlwaysOn ou só sem a PC9, abrem com elas se
 ```ts
 if (count !== FIRST_ALWAYS_ON && count !== OUTPUT_PINS.indexOf('PC9')) return config;
 ```
+
+## Servos e ESC
+
+![Quadro Servos e ESC, com o servo 2 e a frequência mudados](img/pdm-servos.png)
+
+No fim da aba Outputs, com o firmware 1.3.0 ou mais novo:
+
+| Campo | O que é |
+| --- | --- |
+| Pulso em 0% e em 100% | O mínimo e o máximo de cada sinal, de 500 a 2500 µs. Para inverter o sentido, o de 0% fica maior |
+| Frequência dos servos 1 e 2 | 50, 100 ou 200 Hz, a mesma para os dois |
+| Frequência dos PWM 1, 2 e 5 | 50, 100 ou 200 Hz, a mesma para os três |
+
+- **Um pulso além do curso força o servo contra o batente** e pode danificá-lo. Mude aos poucos.
+- **No ESC, o pulso em 0% precisa ser o de motor parado.** Ele sai assim que a PDM liga.
+- Confira no manual se o servo e o ESC aceitam mais de 50 Hz.
+- O Gravar na PDM é recusado enquanto o comando dos servos ou do ESC não estiver em 0%.
+
+A placa só muda com Gravar na PDM. Projetos e versões antigos abrem com os pulsos que eram fixos no firmware, a 50 Hz.
+A conta e os testes estão em `Docs/SERVOS.md`, no repositório da PDM.
 
 ## Sobrecorrente
 
@@ -167,11 +187,11 @@ O formato em [config.ts](../electron/pdm/config.ts) precisa ser igual ao `struct
 Mudou um, mude o outro e a versão nos dois:
 
 ```ts
-export const CONFIG_VERSION = 4;
-export const CONFIG_SIZE = 2340;
+export const CONFIG_VERSION = 5;
+export const CONFIG_SIZE = 2360;
 ```
 
-A versão 4 incluiu a PC9. O Pitwall 0.2.0 usa a versão 3: com o firmware novo ele mostra a telemetria, mas não lê nem
+A versão 5 incluiu os servos. O Pitwall 0.3.0 usa a versão 4: com o firmware novo ele mostra a telemetria, mas não lê nem
 grava a configuração. Este Pitwall também não lê a configuração de um firmware antigo. Atualize os dois juntos.
 
 Um sinal novo da Megasquirt na lista de CAN Inputs é uma linha em
@@ -217,4 +237,5 @@ primeira vez precisa de internet, para baixar o Electron e o NSIS.
 - Atualizar o firmware pelo Pitwall. Hoje isso é feito pelo `AtualizarPDM`, no repositório da PDM.
 - Gráfico dos últimos 60 s e exportar CSV.
 - Calibrar os sensores de corrente. Sem isso, as correntes são contagens do ADC (0 a 4095).
+- Testar os servos e o ESC na placa.
 - Testar com a CAN do carro e com 12 V.

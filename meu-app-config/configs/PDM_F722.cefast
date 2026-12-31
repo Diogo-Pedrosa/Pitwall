@@ -444,7 +444,31 @@
           }
         ],
         "servoInput": 0,
-        "escInput": 1
+        "escInput": 1,
+        "servoPeriodMs": 20,
+        "escPeriodMs": 20,
+        "servos": [
+          {
+            "pulse0": 2120,
+            "pulse100": 1400
+          },
+          {
+            "pulse0": 2120,
+            "pulse100": 1400
+          },
+          {
+            "pulse0": 1000,
+            "pulse100": 2000
+          },
+          {
+            "pulse0": 1000,
+            "pulse100": 2000
+          },
+          {
+            "pulse0": 1000,
+            "pulse100": 2000
+          }
+        ]
       }
     },
     "MAQ": {

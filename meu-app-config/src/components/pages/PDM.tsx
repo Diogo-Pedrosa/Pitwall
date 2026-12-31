@@ -5,8 +5,8 @@ import { PdmConfigBar } from "@/components/pdm/PdmConfigBar";
 import { Field, InputSelect, NumberField, SelectField, TextField } from "@/components/pdm/PdmFields";
 import { PdmTabs } from "@/components/pdm/PdmTabs";
 import { useBoardConfig } from "@/context/BoardConfigContext";
-import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff, PROTECTION_LABELS, protectionWarnings } from "@/lib/pdmConfig";
-import { MAX_CONDITIONS, OUTPUT_PINS, RETRY_FOREVER, type BoardCondition, type BoardConfig, type BoardOutput } from "../../../electron/pdm/config";
+import { COMPARE_LABELS, describeOutput, isAlwaysOn, isOnOff, PROTECTION_LABELS, protectionWarnings, SERVO_NAMES } from "@/lib/pdmConfig";
+import { MAX_CONDITIONS, OUTPUT_PINS, RETRY_FOREVER, SERVO_PINS, type BoardCondition, type BoardConfig, type BoardOutput, type BoardServo } from "../../../electron/pdm/config";
 
 const FIXED_OUTPUTS = [
     { pins: "PB12 (BUCK_2)", rule: "Liga junto com o PB14." },
@@ -34,17 +34,7 @@ export default function PDM() {
                         />
                     ))}
 
-                    <section className="panel-elevated p-6 space-y-4">
-                        <h2 className="font-semibold">Servos e ESC</h2>
-                        <div className="flex flex-wrap gap-4">
-                            <Field label="Posição dos servos 1 e 2">
-                                <InputSelect value={config.servoInput} inputs={config.inputs} none="Nenhuma" onChange={(servoInput) => setConfig({ ...config, servoInput })} />
-                            </Field>
-                            <Field label="ESC (PWM 1, 2 e 5)">
-                                <InputSelect value={config.escInput} inputs={config.inputs} none="Nenhum" onChange={(escInput) => setConfig({ ...config, escInput })} />
-                            </Field>
-                        </div>
-                    </section>
+                    <ServosCard config={config} onChange={setConfig} />
 
                     <section className="panel-elevated p-6 space-y-2 text-sm">
                         <h2 className="font-semibold text-base">Saídas fixas no firmware</h2>
@@ -53,6 +43,58 @@ export default function PDM() {
                 </>
             )}
         </div>
+    );
+}
+
+const FREQUENCIES = { "20": "50 Hz", "10": "100 Hz", "5": "200 Hz" };
+
+function ServosCard({ config, onChange }: { config: BoardConfig; onChange: (config: BoardConfig) => void }) {
+    const setPulse = (index: number, change: Partial<BoardServo>) =>
+        onChange({ ...config, servos: config.servos.map((servo, i) => (i === index ? { ...servo, ...change } : servo)) });
+    const frequency = (label: string, value: number, set: (ms: number) => void) => (
+        <Field label={label}>
+            <SelectField value={String(value) as keyof typeof FREQUENCIES} options={FREQUENCIES} onChange={(ms) => set(Number(ms))} />
+        </Field>
+    );
+    const pulses = (from: number, to: number) => config.servos.slice(from, to).map((servo, n) => {
+        const i = from + n;
+        return (
+            <div key={SERVO_PINS[i]} role="group" aria-label={SERVO_NAMES[i]} className="flex flex-wrap items-end gap-4">
+                <p className="w-28 pb-2 text-sm">{SERVO_NAMES[i]} <span className="font-mono-data text-zinc-400">{SERVO_PINS[i]}</span></p>
+                <Field label="Pulso em 0% (µs)"><NumberField value={servo.pulse0} onChange={(pulse0) => setPulse(i, { pulse0 })} /></Field>
+                <Field label="Pulso em 100% (µs)"><NumberField value={servo.pulse100} onChange={(pulse100) => setPulse(i, { pulse100 })} /></Field>
+            </div>
+        );
+    });
+
+    return (
+        <section className="panel-elevated p-6 space-y-6" aria-label="Servos e ESC">
+            <div className="space-y-1">
+                <h2 className="font-semibold">Servos e ESC</h2>
+                <p className="text-sm text-zinc-400">Pulsos de 500 a 2500 µs. Para inverter o sentido, deixe o pulso em 0% maior que o de 100%.</p>
+            </div>
+            <div className="space-y-3">
+                <div className="flex flex-wrap gap-4">
+                    <Field label="Posição dos servos 1 e 2">
+                        <InputSelect value={config.servoInput} inputs={config.inputs} none="Nenhuma" onChange={(servoInput) => onChange({ ...config, servoInput })} />
+                    </Field>
+                    {frequency("Frequência dos servos 1 e 2", config.servoPeriodMs, (servoPeriodMs) => onChange({ ...config, servoPeriodMs }))}
+                </div>
+                {pulses(0, 2)}
+                <p className="text-sm text-amber-400">Um pulso além do curso força o servo contra o batente e pode danificá-lo. Mude aos poucos.</p>
+            </div>
+            <div className="space-y-3">
+                <div className="flex flex-wrap gap-4">
+                    <Field label="ESC (PWM 1, 2 e 5)">
+                        <InputSelect value={config.escInput} inputs={config.inputs} none="Nenhum" onChange={(escInput) => onChange({ ...config, escInput })} />
+                    </Field>
+                    {frequency("Frequência dos PWM 1, 2 e 5", config.escPeriodMs, (escPeriodMs) => onChange({ ...config, escPeriodMs }))}
+                </div>
+                {pulses(2, 5)}
+                <p className="text-sm text-amber-400">No ESC, o pulso em 0% precisa ser o de motor parado: ele sai assim que a PDM liga, antes de qualquer mensagem da CAN.</p>
+            </div>
+            <p className="text-xs text-zinc-400">Confira no manual se o servo e o ESC aceitam mais de 50 Hz.</p>
+        </section>
     );
 }
 

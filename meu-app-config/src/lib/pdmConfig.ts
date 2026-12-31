@@ -1,5 +1,6 @@
 import {
-  FIRST_ALWAYS_ON, MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, PROTECTED_OUTPUTS, RETRY_FOREVER, type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput,
+  FIRST_ALWAYS_ON, MAX_INPUTS, NAME_BYTES, OUTPUT_PINS, PROTECTED_OUTPUTS, PULSE_MAX_US, PULSE_MIN_US, RETRY_FOREVER, SERVO_PERIODS_MS, SERVO_PINS,
+  type BoardConfig, type BoardCondition, type BoardInput, type BoardOutput, type BoardServo,
 } from "../../electron/pdm/config.ts";
 
 // O relé e as AlwaysOn só ligam e desligam, sem duty.
@@ -17,6 +18,9 @@ export const COMPARE_LABELS: Record<BoardCondition["compare"], string> = {
 export const PROTECTION_LABELS: Record<BoardOutput["protection"], string> = {
   off: "Desligada", warn: "Só avisa", protect: "Protege (corta a saída)",
 };
+
+export const SERVO_NAMES = ["Servo 1", "Servo 2", "PWM 1", "PWM 2", "PWM 5"];
+export const frequencyText = (periodMs: number) => `${1000 / periodMs} Hz`;
 
 const ADC_FULL = 4000;            // a partir daqui a PDM sempre trata como sobrecorrente
 export const SOFT_START_MS = 1000;
@@ -92,6 +96,8 @@ const describeSettings = (o: BoardOutput, index: number) => isOnOff(index) ? o.n
   `partida ${o.startMs} ms, corta em ${o.tripMs} ms, tenta ${o.maxRetry === RETRY_FOREVER ? "sempre" : `${o.maxRetry} vezes`} a cada ${o.retryDelayMs} ms, ` +
   `zero ${o.adcZero}, ${numberText(o.ampsPerCount)} A por contagem`;
 
+const describePulse = (servo: BoardServo) => `0% em ${servo.pulse0} µs, 100% em ${servo.pulse100} µs`;
+
 // Não depende da ordem dos campos no arquivo.
 const canonical = (value: unknown) => JSON.stringify(value, (_, v) =>
   (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
@@ -119,6 +125,11 @@ export function listDifferences(project: BoardConfig, board: BoardConfig): Diffe
   });
   if (project.servoInput !== board.servoInput) add("Servos", inputName(project, project.servoInput), inputName(board, board.servoInput));
   if (project.escInput !== board.escInput) add("ESC", inputName(project, project.escInput), inputName(board, board.escInput));
+  if (project.servoPeriodMs !== board.servoPeriodMs) add("Frequência dos servos", frequencyText(project.servoPeriodMs), frequencyText(board.servoPeriodMs));
+  if (project.escPeriodMs !== board.escPeriodMs) add("Frequência do ESC", frequencyText(project.escPeriodMs), frequencyText(board.escPeriodMs));
+  project.servos.forEach((servo, i) => {
+    if (!sameConfig(servo, board.servos[i])) add(`Pulso do ${SERVO_NAMES[i]}, ${SERVO_PINS[i]}`, describePulse(servo), describePulse(board.servos[i]));
+  });
   return list;
 }
 
@@ -173,5 +184,13 @@ export function findErrors(config: BoardConfig): string[] {
     }
   });
   if (!exists(config.servoInput) || !exists(config.escInput)) errors.push("Servos ou ESC usam um CAN Input que não existe.");
+  config.servos.forEach((servo, i) => {
+    if ([servo.pulse0, servo.pulse100].some((us) => !Number.isInteger(us) || us < PULSE_MIN_US || us > PULSE_MAX_US)) {
+      errors.push(`${SERVO_NAMES[i]}: o pulso precisa ser um número inteiro de ${PULSE_MIN_US} a ${PULSE_MAX_US} µs.`);
+    }
+  });
+  if (![config.servoPeriodMs, config.escPeriodMs].every((ms) => (SERVO_PERIODS_MS as readonly number[]).includes(ms))) {
+    errors.push("Servos ou ESC: frequência inválida.");
+  }
   return errors;
 }
